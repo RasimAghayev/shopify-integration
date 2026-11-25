@@ -1,0 +1,3 @@
+# Default owners for everything in the repo, unless a later match takes precedence.
+# Required status checks must pass before any PR can merge regardless of owner.
+* @RasimAghayev
