@@ -1,0 +1,24 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "baseBranches": ["preview"],
+  "schedule": ["after 6am on monday", "before 7am on monday"],
+  "timezone": "Etc/UTC",
+  "prConcurrentLimit": 10,
+  "commitMessagePrefix": "build(deps):",
+  "packageRules": [
+    {
+      "matchDepTypes": ["require-dev", "devDependencies"],
+      "commitMessagePrefix": "build(deps-dev):"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "commitMessagePrefix": "ci(deps):",
+      "prConcurrentLimit": 5
+    },
+    {
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "prConcurrentLimit": 5
+    }
+  ]
+}
