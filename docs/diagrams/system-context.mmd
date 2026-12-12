@@ -1,0 +1,8 @@
+flowchart LR
+  Admin[Admin] --> Nuxt[Nuxt UI]
+  Nuxt --> Nginx[Nginx]
+  Nginx --> Laravel[Laravel API]
+  Laravel --> PG[(PostgreSQL)]
+  Laravel --> Redis[(Redis)]
+  Worker[Queue Worker] --> Laravel
+  Laravel --> Shopify[Shopify]
