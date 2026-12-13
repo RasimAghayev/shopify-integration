@@ -30,7 +30,7 @@
     "eslint": "^10.17.0",
     "jsdom": "^31.0.0",
     "typescript": "^5.3.0",
-    "vitest": "^4.1.12",
+    "vitest": "^5.0.0",
     "vue-tsc": "^3.0.0"
   },
   "overrides": {
@@ -39,7 +39,7 @@
       "minimatch": "^11.0.13"
     },
     "js-beautify": {
-      "glob": "^14.0.9"
+      "glob": "^15.0.0"
     },
     "editorconfig": {
       "minimatch": "^11.0.13"
