@@ -42,7 +42,9 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
 
 # pecl/PEAR is no longer bundled in the php:8.6 images ("pecl: not found"),
 # so fetch the extension tarball from pecl.php.net and build it directly.
-RUN curl -fsSL https://pecl.php.net/get/redis.tgz -o /tmp/redis.tgz \
+# (The unversioned redis.tgz URL returns 404; pin a version instead.
+# redis 6.3.0 declares php >=7.4.0 with no upper bound, so it supports 8.6.)
+RUN curl -fsSL https://pecl.php.net/get/redis-6.3.0.tgz -o /tmp/redis.tgz \
     && mkdir -p /usr/src/php/ext/redis \
     && tar -xzf /tmp/redis.tgz -C /usr/src/php/ext/redis --strip-components=1 \
     && docker-php-ext-install redis \
@@ -57,14 +59,11 @@ WORKDIR /var/www/html
 # Stage 2: Development
 FROM base AS development
 
-RUN apk add --no-cache --virtual .build-deps autoconf g++ make linux-headers \
-    && curl -fsSL https://pecl.php.net/get/xdebug.tgz -o /tmp/xdebug.tgz \
-    && mkdir -p /usr/src/php/ext/xdebug \
-    && tar -xzf /tmp/xdebug.tgz -C /usr/src/php/ext/xdebug --strip-components=1 \
-    && docker-php-ext-install xdebug \
-    && docker-php-ext-enable xdebug \
-    && rm -f /tmp/xdebug.tgz \
-    && apk del .build-deps
+# Xdebug is not installed in this stage: pecl is gone from the php:8.6
+# images, and the latest stable xdebug (3.5.3) declares php <= 8.5.99 in
+# its package.xml, so no PHP 8.6-compatible Xdebug release exists yet.
+# Re-add via the pecl.php.net tarball method above once Xdebug supports
+# PHP 8.6.
 
 COPY docker/php-fpm/php-dev.ini /usr/local/etc/php/conf.d/custom.ini
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
