@@ -17,6 +17,7 @@ function handleView(product: Product) {
 }
 
 function handleSync(product: Product) {
+  if (!product.shopifyId) return
   router.push(`/sync?shopifyId=${product.shopifyId}`)
 }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Src\Infrastructure\Queue\Jobs;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -14,7 +15,7 @@ use Src\Application\UseCases\Product\SyncProductFromShopify\SyncProductDTO;
 use Src\Application\UseCases\Product\SyncProductFromShopify\SyncProductFromShopifyUseCase;
 use Throwable;
 
-final class SyncProductJob implements ShouldQueue
+final class SyncProductJob implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -23,6 +24,8 @@ final class SyncProductJob implements ShouldQueue
     public int $backoff = 60;
 
     public int $timeout = 120;
+
+    public int $uniqueFor = 300;
 
     public function __construct(
         public readonly string $shopifyId,

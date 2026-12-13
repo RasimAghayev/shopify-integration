@@ -1,6 +1,8 @@
 #!/bin/bash
 set -e
 
+# Development entrypoint only (production images do not use it).
+
 # Create .env if it doesn't exist
 if [ ! -f ".env" ] && [ -f ".env.example" ]; then
     echo "Creating .env from .env.example..."
@@ -10,8 +12,11 @@ fi
 # Create necessary directories
 mkdir -p storage/logs storage/framework/cache storage/framework/sessions storage/framework/views
 mkdir -p bootstrap/cache
-mkdir -p vendor
-chmod -R 777 storage bootstrap/cache vendor 2>/dev/null || true
+
+# Least-privilege permissions: writable app dirs only (never 777, and
+# vendor/ is read-only for the runtime user).
+chown -R www-data:www-data storage bootstrap/cache 2>/dev/null || true
+chmod -R 775 storage bootstrap/cache 2>/dev/null || true
 
 # Install dependencies if vendor folder is empty or autoload.php doesn't exist
 if [ ! -f "vendor/autoload.php" ]; then

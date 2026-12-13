@@ -1,19 +1,49 @@
+# Production compose.
+# Images are GHCR images pinned by digest (set by CI deploy, see
+# .github/workflows/build-deploy.yml). All secrets are required: unset
+# variables fail fast instead of falling back to insecure defaults.
+# Provide them via the host environment / .env next to this file:
+#   BACKEND_IMAGE, FRONTEND_IMAGE, NGINX_IMAGE (...@sha256:<digest>)
+#   APP_KEY, API_ADMIN_TOKEN, DB_PASSWORD, REDIS_PASSWORD,
+#   DB_DATABASE, DB_USERNAME, API_BASE_URL, SHOPIFY_*
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   backend:
-    image: ${DOCKER_USERNAME}/si-backend:latest
+    image: ${BACKEND_IMAGE:?BACKEND_IMAGE is required (GHCR image pinned by digest)}
     container_name: si-backend
     environment:
       - APP_ENV=production
       - APP_DEBUG=false
+      - APP_KEY=${APP_KEY:?APP_KEY is required}
+      - APP_URL=${APP_URL:-https://api.yourdomain.com}
+      - API_ADMIN_TOKEN=${API_ADMIN_TOKEN:?API_ADMIN_TOKEN is required}
+      - DB_CONNECTION=pgsql
       - DB_HOST=postgres
       - DB_PORT=5432
       - DB_DATABASE=${DB_DATABASE:-shopify_integration}
       - DB_USERNAME=${DB_USERNAME:-shopify}
-      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_PASSWORD=${DB_PASSWORD:?DB_PASSWORD is required}
       - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:?REDIS_PASSWORD is required}
       - QUEUE_CONNECTION=redis
       - CACHE_DRIVER=redis
       - SESSION_DRIVER=redis
+      - SHOPIFY_API_KEY=${SHOPIFY_API_KEY:-}
+      - SHOPIFY_API_SECRET=${SHOPIFY_API_SECRET:-}
+      - SHOPIFY_STORE_DOMAIN=${SHOPIFY_STORE_DOMAIN:-}
+      - SHOPIFY_ACCESS_TOKEN=${SHOPIFY_ACCESS_TOKEN:-}
+      - SHOPIFY_API_VERSION=${SHOPIFY_API_VERSION:-2026-01}
+      - SHOPIFY_WEBHOOK_SECRET=${SHOPIFY_WEBHOOK_SECRET:-}
+      - SHOPIFY_SAVED_CATALOG=${SHOPIFY_SAVED_CATALOG:-}
+      - SHOPIFY_USE_MOCK=${SHOPIFY_USE_MOCK:-false}
+    security_opt:
+      - no-new-privileges:true
     expose:
       - "9000"
     depends_on:
@@ -24,6 +54,7 @@ services:
     networks:
       - si-network
     restart: unless-stopped
+    logging: *default-logging
     healthcheck:
       test: ["CMD", "php-fpm-healthcheck"]
       interval: 30s
@@ -31,38 +62,56 @@ services:
       retries: 3
 
   queue-worker:
-    image: ${DOCKER_USERNAME}/si-backend:latest
+    image: ${BACKEND_IMAGE:?BACKEND_IMAGE is required (GHCR image pinned by digest)}
     container_name: si-queue
     command: php artisan queue:work --tries=3 --timeout=90 --sleep=3 --max-jobs=1000 --max-time=3600
     environment:
       - APP_ENV=production
       - APP_DEBUG=false
+      - APP_KEY=${APP_KEY:?APP_KEY is required}
+      - API_ADMIN_TOKEN=${API_ADMIN_TOKEN:?API_ADMIN_TOKEN is required}
       - DB_HOST=postgres
       - DB_PORT=5432
       - DB_DATABASE=${DB_DATABASE:-shopify_integration}
       - DB_USERNAME=${DB_USERNAME:-shopify}
-      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_PASSWORD=${DB_PASSWORD:?DB_PASSWORD is required}
       - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:?REDIS_PASSWORD is required}
       - QUEUE_CONNECTION=redis
+      - SHOPIFY_ACCESS_TOKEN=${SHOPIFY_ACCESS_TOKEN:-}
+      - SHOPIFY_STORE_DOMAIN=${SHOPIFY_STORE_DOMAIN:-}
+      - SHOPIFY_API_VERSION=${SHOPIFY_API_VERSION:-2026-01}
+      - SHOPIFY_USE_MOCK=${SHOPIFY_USE_MOCK:-false}
+    security_opt:
+      - no-new-privileges:true
     depends_on:
-      - backend
-      - postgres
-      - redis
+      backend:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     networks:
       - si-network
     restart: unless-stopped
+    logging: *default-logging
 
   frontend:
-    image: ${DOCKER_USERNAME}/si-frontend:latest
+    image: ${FRONTEND_IMAGE:?FRONTEND_IMAGE is required (GHCR image pinned by digest)}
     container_name: si-frontend
     environment:
       - NODE_ENV=production
-      - NUXT_PUBLIC_API_BASE=${API_BASE_URL:-https://api.yourdomain.com/api}
+      - NUXT_PUBLIC_API_BASE=${API_BASE_URL:?API_BASE_URL is required}
+      - NUXT_PUBLIC_API_TOKEN=${API_ADMIN_TOKEN:?API_ADMIN_TOKEN is required}
+    security_opt:
+      - no-new-privileges:true
     expose:
       - "3000"
     networks:
       - si-network
     restart: unless-stopped
+    logging: *default-logging
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/"]
       interval: 30s
@@ -70,19 +119,21 @@ services:
       retries: 3
 
   nginx:
-    build:
-      context: ./infrastructure/docker/nginx
+    image: ${NGINX_IMAGE:?NGINX_IMAGE is required (GHCR image pinned by digest)}
     container_name: si-nginx
-    volumes:
-      - ./infrastructure/docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    security_opt:
+      - no-new-privileges:true
     ports:
-      - "8000:80"
+      # TLS must be terminated at the edge/upstream (see nginx.conf);
+      # this port is the HTTP entrypoint on the host.
+      - "${HTTP_PORT:-8000}:80"
     depends_on:
       - backend
       - frontend
     networks:
       - si-network
     restart: unless-stopped
+    logging: *default-logging
 
   postgres:
     image: postgres:16-alpine
@@ -90,12 +141,15 @@ services:
     environment:
       POSTGRES_DB: ${DB_DATABASE:-shopify_integration}
       POSTGRES_USER: ${DB_USERNAME:-shopify}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - postgres-data:/var/lib/postgresql/data
     networks:
       - si-network
     restart: unless-stopped
+    logging: *default-logging
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-shopify} -d ${DB_DATABASE:-shopify_integration}"]
       interval: 10s
@@ -105,14 +159,21 @@ services:
   redis:
     image: redis:7-alpine
     container_name: si-redis
-    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-}
+    # $$REDIS_PASSWORD: expanded inside the container shell, not by Compose
+    # on the host (avoids an empty --requirepass when the var is unset).
+    command: ["sh", "-c", "redis-server --appendonly yes --requirepass \"$${REDIS_PASSWORD:?REDIS_PASSWORD is required}\""]
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - redis-data:/data
     networks:
       - si-network
     restart: unless-stopped
+    logging: *default-logging
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 5

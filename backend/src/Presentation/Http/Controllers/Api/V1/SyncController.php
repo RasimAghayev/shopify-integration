@@ -34,30 +34,39 @@ final class SyncController extends Controller
 
             $product = $this->syncUseCase->execute($dto);
 
-            return response()->json(
-                new ProductResource($product),
-                Response::HTTP_CREATED,
-            );
+            return response()->json([
+                'message' => 'Product synced successfully',
+                'data' => (new ProductResource($product))->resolve(),
+            ], Response::HTTP_CREATED);
 
         } catch (ProductSyncFailedException $e) {
-            return response()->json([
+            $status = $e->statusCode();
+
+            $response = response()->json([
                 'error' => 'Sync failed',
                 'message' => $e->getMessage(),
-            ], Response::HTTP_BAD_REQUEST);
+            ], $status);
+
+            return $status === Response::HTTP_TOO_MANY_REQUESTS
+                ? $response->header('Retry-After', '60')
+                : $response;
         }
     }
 
     public function bulkSync(BulkSyncRequest $request): JsonResponse
     {
-        $shopifyIds = $request->validated('shopify_ids');
+        /** @var array<int, string> $shopifyIds */
+        $shopifyIds = array_values(array_unique($request->validated('shopify_ids')));
+        $skipDuplicates = (bool) $request->validated('skip_duplicates', false);
 
         // Queue jobs for async processing
         foreach ($shopifyIds as $shopifyId) {
-            SyncProductJob::dispatch($shopifyId);
+            SyncProductJob::dispatch($shopifyId, forceUpdate: ! $skipDuplicates);
         }
 
         return response()->json([
             'message' => 'Sync jobs queued',
+            'queued_count' => count($shopifyIds),
             'count' => count($shopifyIds),
         ], Response::HTTP_ACCEPTED);
     }

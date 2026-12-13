@@ -30,8 +30,13 @@ final class ProductController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $page = $request->integer('page', 1);
-        $perPage = $request->integer('per_page', 10);
+        $validated = $request->validate([
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $page = (int) ($validated['page'] ?? 1);
+        $perPage = (int) ($validated['per_page'] ?? 10);
 
         $cacheKey = $this->cacheKeyGenerator->productsListKey($page, $perPage);
         $tags = [$this->cacheKeyGenerator->getProductsTag()];
@@ -45,7 +50,7 @@ final class ProductController extends Controller
                 $collection = new ProductCollection($result);
 
                 return $collection->response()->getData(true);
-            }
+            },
         );
 
         return response()->json($responseData);
@@ -70,7 +75,9 @@ final class ProductController extends Controller
     public function destroy(string $sku): JsonResponse
     {
         try {
-            $this->productRepository->delete(new Sku($sku));
+            $skuVo = new Sku($sku);
+            $this->productRepository->delete($skuVo);
+            $this->invalidateProductCaches($skuVo);
 
             return response()->json([
                 'message' => 'Product deleted successfully',
@@ -81,6 +88,16 @@ final class ProductController extends Controller
                 'error' => 'Product not found',
                 'message' => $e->getMessage(),
             ], 404);
+        }
+    }
+
+    private function invalidateProductCaches(Sku $sku): void
+    {
+        try {
+            $this->cache->forget($this->cacheKeyGenerator->productBySkuKey($sku->value));
+            $this->cache->flushTags([$this->cacheKeyGenerator->getProductsTag()]);
+        } catch (\Throwable) {
+            // Cache invalidation is best-effort; TTL expiry is the backstop.
         }
     }
 }

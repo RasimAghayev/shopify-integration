@@ -29,14 +29,14 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.removeEventListener('keydown', handleEscape)
+  if (import.meta.client) {
+    document.body.style.overflow = ''
+  }
 })
 
 watch(() => props.open, (isOpen) => {
-  if (isOpen) {
-    document.body.style.overflow = 'hidden'
-  } else {
-    document.body.style.overflow = ''
-  }
+  if (!import.meta.client) return
+  document.body.style.overflow = isOpen ? 'hidden' : ''
 })
 </script>
 

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import type { Product, ProductFilters } from '~/types/product'
 import type { PaginationMeta, ApiResponse } from '~/types/api'
+import { apiRequest, extractApiError } from '~/utils/api'
 
 interface ProductState {
   products: Product[]
@@ -55,18 +56,14 @@ export const useProductStore = defineStore('product', {
       this.error = null
 
       try {
-        const config = useRuntimeConfig()
-        const response = await $fetch<ApiResponse<Product[]>>(
-          `${config.public.apiBase}/v1/products`,
-          {
-            params: { page, per_page: perPage }
-          }
-        )
+        const response = await apiRequest<ApiResponse<Product[]>>('/v1/products', {
+          params: { page, per_page: perPage }
+        })
 
         this.products = response.data
         this.pagination = response.meta ?? null
       } catch (e) {
-        this.error = 'Failed to fetch products'
+        this.error = extractApiError(e, 'Failed to fetch products')
         console.error(e)
       } finally {
         this.loading = false
@@ -78,54 +75,30 @@ export const useProductStore = defineStore('product', {
       this.error = null
 
       try {
-        const config = useRuntimeConfig()
-        const response = await $fetch<{ data: Product }>(
-          `${config.public.apiBase}/v1/products/${sku}`
+        const response = await apiRequest<{ data: Product }>(
+          `/v1/products/${encodeURIComponent(sku)}`
         )
 
         this.currentProduct = response.data
       } catch (e) {
-        this.error = 'Failed to fetch product'
+        this.error = extractApiError(e, 'Failed to fetch product')
         console.error(e)
       } finally {
         this.loading = false
       }
     },
 
-    async syncProduct(shopifyId: string): Promise<Product> {
-      this.loading = true
-      this.error = null
-
-      try {
-        const config = useRuntimeConfig()
-        const response = await $fetch<Product>(
-          `${config.public.apiBase}/v1/sync/product`,
-          {
-            method: 'POST',
-            body: { shopify_id: shopifyId }
-          }
-        )
-
-        this.products.unshift(response)
-        return response
-      } catch (e) {
-        this.error = 'Failed to sync product'
-        throw e
-      } finally {
-        this.loading = false
-      }
-    },
+    // Sync operations live in the sync store (useSyncStore) — single owner.
 
     async deleteProduct(sku: string) {
       try {
-        const config = useRuntimeConfig()
-        await $fetch(`${config.public.apiBase}/v1/products/${sku}`, {
+        await apiRequest(`/v1/products/${encodeURIComponent(sku)}`, {
           method: 'DELETE'
         })
 
         this.products = this.products.filter(p => p.sku !== sku)
       } catch (e) {
-        this.error = 'Failed to delete product'
+        this.error = extractApiError(e, 'Failed to delete product')
         throw e
       }
     },

@@ -34,6 +34,9 @@ final readonly class Product
         }
     }
 
+    /**
+     * @param  array<ProductVariant>  $variants
+     */
     public static function create(
         Sku $sku,
         string $title,
@@ -43,6 +46,9 @@ final readonly class Product
         ?string $shopifyId = null,
         int $inventoryQuantity = 0,
         ?int $id = null,
+        array $variants = [],
+        ?DateTimeImmutable $createdAt = null,
+        ?DateTimeImmutable $updatedAt = null,
     ): self {
         $now = new DateTimeImmutable;
 
@@ -52,12 +58,12 @@ final readonly class Product
             price: $price,
             status: $status ?? ProductStatus::DRAFT,
             inventoryQuantity: $inventoryQuantity,
-            createdAt: $now,
-            updatedAt: $now,
+            createdAt: $createdAt ?? $now,
+            updatedAt: $updatedAt ?? $now,
             id: $id,
             description: $description,
             shopifyId: $shopifyId,
-            variants: [],
+            variants: $variants,
         );
     }
 
@@ -79,9 +85,11 @@ final readonly class Product
             throw new InvalidArgumentException('Product variant must have a SKU');
         }
 
+        $currency = Currency::tryFromString((string) ($data['currency'] ?? $firstVariant['currency'] ?? 'USD')) ?? Currency::USD;
+
         $price = isset($firstVariant['price'])
-            ? Price::fromDecimal((float) $firstVariant['price'], Currency::USD)
-            : Price::zero(Currency::USD);
+            ? Price::fromDecimal((float) $firstVariant['price'], $currency)
+            : Price::zero($currency);
 
         $status = ProductStatus::DRAFT;
         if (isset($data['status'])) {
@@ -95,7 +103,7 @@ final readonly class Product
         $productVariants = [];
         foreach ($variants as $variantData) {
             if (! empty($variantData['sku'])) {
-                $productVariants[] = ProductVariant::fromShopifyData($variantData);
+                $productVariants[] = ProductVariant::fromShopifyData($variantData, $currency);
             }
         }
 
@@ -106,40 +114,15 @@ final readonly class Product
             title: $data['title'] ?? 'Untitled Product',
             price: $price,
             status: $status,
-            inventoryQuantity: (int) ($firstVariant['inventory_quantity'] ?? 0),
+            // Shopify can report negative inventory when overselling; the domain
+            // invariant is >= 0, so clamp on ingest rather than failing the sync.
+            inventoryQuantity: max(0, (int) ($firstVariant['inventory_quantity'] ?? 0)),
             createdAt: $now,
             updatedAt: $now,
             id: null,
             description: $data['body_html'] ?? null,
             shopifyId: isset($data['id']) ? (string) $data['id'] : null,
             variants: $productVariants,
-        );
-    }
-
-    /**
-     * Creates a new instance with specified property changes (Wither pattern)
-     *
-     * @param  array<string, mixed>  $changes
-     */
-    private function with(array $changes): self
-    {
-        $inventoryQuantity = $changes['inventoryQuantity'] ?? $this->inventoryQuantity;
-        if ($inventoryQuantity < 0) {
-            throw new InvalidArgumentException('Inventory quantity cannot be negative');
-        }
-
-        return new self(
-            sku: $this->sku,
-            title: $changes['title'] ?? $this->title,
-            price: $changes['price'] ?? $this->price,
-            status: $changes['status'] ?? $this->status,
-            inventoryQuantity: $inventoryQuantity,
-            createdAt: $this->createdAt,
-            updatedAt: $changes['updatedAt'] ?? new DateTimeImmutable,
-            id: $this->id,
-            description: $changes['description'] ?? $this->description,
-            shopifyId: $this->shopifyId,
-            variants: $changes['variants'] ?? $this->variants,
         );
     }
 
@@ -184,5 +167,32 @@ final readonly class Product
     public function isActive(): bool
     {
         return $this->status->isActive();
+    }
+
+    /**
+     * Creates a new instance with specified property changes (Wither pattern)
+     *
+     * @param  array<string, mixed>  $changes
+     */
+    private function with(array $changes): self
+    {
+        $inventoryQuantity = $changes['inventoryQuantity'] ?? $this->inventoryQuantity;
+        if ($inventoryQuantity < 0) {
+            throw new InvalidArgumentException('Inventory quantity cannot be negative');
+        }
+
+        return new self(
+            sku: $this->sku,
+            title: $changes['title'] ?? $this->title,
+            price: $changes['price'] ?? $this->price,
+            status: $changes['status'] ?? $this->status,
+            inventoryQuantity: $inventoryQuantity,
+            createdAt: $this->createdAt,
+            updatedAt: $changes['updatedAt'] ?? new DateTimeImmutable,
+            id: $this->id,
+            description: $changes['description'] ?? $this->description,
+            shopifyId: $this->shopifyId,
+            variants: $changes['variants'] ?? $this->variants,
+        );
     }
 }

@@ -13,8 +13,10 @@ use Src\Application\Contracts\ShopifyClientInterface;
  */
 final class MockShopifyClient implements ShopifyClientInterface
 {
+    /** @var array<int, array<string, mixed>> */
     private array $products;
 
+    /** @var array<int, array<string, mixed>> */
     private array $inventory;
 
     public function __construct(

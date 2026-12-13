@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import StatusBadge from "../../components/ui/StatusBadge.vue";
 import Button from "../../components/ui/Button.vue";
-import { formatPrice } from '~/utils/formatters'
+import { formatPrice, formatDate } from '~/utils/formatters'
+import DOMPurify from 'dompurify'
 
 definePageMeta({
   layout: 'default'
@@ -12,6 +13,18 @@ const router = useRouter()
 const sku = computed(() => route.params.sku as string)
 
 const { currentProduct, loading, error, fetchProduct } = useProducts()
+
+// Product descriptions come from Shopify (merchant-controlled HTML).
+// Sanitize before v-html so a compromised/malicious catalog entry cannot
+// inject script into this admin UI.
+const sanitizedDescription = computed(() =>
+  currentProduct.value?.description
+    ? DOMPurify.sanitize(currentProduct.value.description, {
+        ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'ul', 'ol', 'li', 'a', 'h2', 'h3', 'h4'],
+        ALLOWED_ATTR: ['href', 'title', 'target']
+      })
+    : ''
+)
 
 async function handleSync() {
   if (currentProduct.value?.shopifyId) {
@@ -46,7 +59,7 @@ watch(sku, (newSku) => {
     </div>
 
     <div v-if="loading" class="loading">
-      <div class="spinner"></div>
+      <div class="spinner" />
       Loading product...
     </div>
 
@@ -92,7 +105,7 @@ watch(sku, (newSku) => {
             <div
               v-if="currentProduct.description"
               class="description"
-              v-html="currentProduct.description"
+              v-html="sanitizedDescription"
             />
             <p v-else class="no-description">No description available</p>
           </section>
@@ -155,11 +168,11 @@ watch(sku, (newSku) => {
             <div class="timestamps">
               <div class="timestamp-item">
                 <span class="label">Created:</span>
-                <span class="value">{{ new Date(currentProduct.createdAt).toLocaleDateString() }}</span>
+                <span class="value">{{ formatDate(currentProduct.createdAt) }}</span>
               </div>
               <div class="timestamp-item">
                 <span class="label">Updated:</span>
-                <span class="value">{{ new Date(currentProduct.updatedAt).toLocaleDateString() }}</span>
+                <span class="value">{{ formatDate(currentProduct.updatedAt) }}</span>
               </div>
             </div>
           </div>

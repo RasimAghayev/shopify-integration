@@ -58,16 +58,24 @@ final readonly class SyncProductFromShopifyUseCase
             // Save to repository
             $savedProduct = $this->productRepository->save($product);
 
-            // Invalidate products list cache
-            $this->invalidateProductsCache();
-
-            // Dispatch event
-            $this->eventDispatcher->dispatch(new ProductSynced($savedProduct));
-
             $this->logger->info('Product synced successfully', [
                 'shopify_id' => $dto->shopifyId,
                 'sku' => $savedProduct->sku->value,
             ]);
+
+            // Cache invalidation and events run after the save, outside the
+            // failure mapping below: a throwing listener/cache must not turn
+            // a successful sync into a reported failure.
+            try {
+                $this->invalidateProductCaches($savedProduct);
+                $this->eventDispatcher->dispatch(new ProductSynced($savedProduct));
+            } catch (Throwable $sideEffectError) {
+                $this->logger->error('Post-sync side effects failed', [
+                    'shopify_id' => $dto->shopifyId,
+                    'sku' => $savedProduct->sku->value,
+                    'error' => $sideEffectError->getMessage(),
+                ]);
+            }
 
             return $savedProduct;
 
@@ -83,7 +91,7 @@ final readonly class SyncProductFromShopifyUseCase
 
     private function mergeWithExisting(Product $newProduct, Product $existingProduct): Product
     {
-        // Create a new product with updated data but preserved ID
+        // Updated data, but preserve identity fields from the existing record.
         return Product::create(
             sku: $newProduct->sku,
             title: $newProduct->title,
@@ -93,12 +101,22 @@ final readonly class SyncProductFromShopifyUseCase
             shopifyId: $newProduct->shopifyId,
             inventoryQuantity: $newProduct->inventoryQuantity,
             id: $existingProduct->id,
+            variants: $newProduct->variants,
+            createdAt: $existingProduct->createdAt,
         );
     }
 
-    private function invalidateProductsCache(): void
+    private function invalidateProductCaches(Product $product): void
     {
-        // Use tag-based invalidation for efficiency (single operation instead of 80 iterations)
         $this->cache->flushTags([$this->cacheKeyGenerator->getProductsTag()]);
+        $this->cache->forget($this->cacheKeyGenerator->productBySkuKey($product->sku->value));
+
+        if ($product->shopifyId !== null) {
+            $this->cache->forget($this->cacheKeyGenerator->productByShopifyIdKey($product->shopifyId));
+        }
+
+        if ($product->id !== null) {
+            $this->cache->forget($this->cacheKeyGenerator->productByIdKey($product->id));
+        }
     }
 }

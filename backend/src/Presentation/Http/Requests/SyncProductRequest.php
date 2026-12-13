@@ -19,7 +19,7 @@ final class SyncProductRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'shopify_id' => ['required', 'string', 'max:50'],
+            'shopify_id' => ['required', 'string', 'max:50', 'regex:/^\d+$/'],
             'force_update' => ['boolean'],
         ];
     }
@@ -32,6 +32,7 @@ final class SyncProductRequest extends FormRequest
         return [
             'shopify_id.required' => 'Shopify product ID is required',
             'shopify_id.max' => 'Shopify product ID cannot exceed 50 characters',
+            'shopify_id.regex' => 'Shopify product ID must be numeric',
         ];
     }
 }

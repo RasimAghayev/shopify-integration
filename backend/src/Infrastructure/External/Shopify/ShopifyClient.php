@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Src\Infrastructure\External\Shopify;
 
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Src\Application\Contracts\LoggerInterface;
@@ -32,13 +35,14 @@ final class ShopifyClient implements ShopifyClientInterface
 
     /**
      * @return array<string, mixed>
-     * @throws \Illuminate\Http\Client\ConnectionException
+     *
+     * @throws ConnectionException
      * @throws \JsonException
      */
     public function getProduct(string $shopifyId): array
     {
         if ($this->canUseAdminApi()) {
-            $result = $this->adminApiRequest('GET', "products/{$shopifyId}.json");
+            $result = $this->adminApiRequest('GET', 'products/'.rawurlencode($shopifyId).'.json');
 
             if (! isset($result['product'])) {
                 throw new ShopifyApiException(
@@ -87,11 +91,33 @@ final class ShopifyClient implements ShopifyClientInterface
     public function getProducts(int $page = 1, int $limit = 50): array
     {
         if ($this->canUseAdminApi()) {
-            $result = $this->adminApiRequest('GET', 'products.json', [
-                'limit' => min($limit, 250), // Shopify max is 250
-            ]);
+            // Shopify REST pagination is cursor-based (Link header page_info),
+            // not offset-based. Follow cursors until $limit items are
+            // collected, the cursor is exhausted, or a safety cap is hit.
+            // $page is honoured by slicing the collected stream (legacy
+            // offset semantics) — prefer requesting a larger $limit.
+            $products = [];
+            $pageInfo = null;
+            $maxPages = 40;
 
-            return $result['products'] ?? [];
+            for ($i = 0; $i < $maxPages; $i++) {
+                $query = ['limit' => min(250, max(1, $limit))];
+                if ($pageInfo !== null) {
+                    $query['page_info'] = $pageInfo;
+                }
+
+                [$result, $headers] = $this->adminApiRequestRaw('GET', 'products.json', $query);
+                $products = array_merge($products, $result['products'] ?? []);
+                $pageInfo = $this->nextPageInfo($headers['Link'] ?? null);
+
+                if ($pageInfo === null || count($products) >= $limit) {
+                    break;
+                }
+            }
+
+            $offset = max(0, $page - 1) * $limit;
+
+            return array_slice($products, $offset, $limit);
         }
 
         // Fallback to MCP API
@@ -107,30 +133,28 @@ final class ShopifyClient implements ShopifyClientInterface
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      * @return array<string, mixed>
-     * @throws \Illuminate\Http\Client\ConnectionException|\JsonException
+     *
+     * @throws ConnectionException|\JsonException
      */
     public function updateProduct(string $shopifyId, array $data): array
     {
         if ($this->canUseAdminApi()) {
-            $result = $this->adminApiRequest('PUT', "products/{$shopifyId}.json", [
+            $result = $this->adminApiRequest('PUT', 'products/'.rawurlencode($shopifyId).'.json', [
                 'product' => $data,
             ]);
 
             return $result['product'] ?? [];
         }
 
-        // MCP API is read-only for global catalog, return the current product
-        $this->logger->warning('updateProduct not supported via MCP API', [
-            'shopify_id' => $shopifyId,
-        ]);
-
-        return $this->getProduct($shopifyId);
+        // MCP API is read-only for the global catalog — fail loudly instead
+        // of pretending the update happened.
+        throw new ShopifyApiException('updateProduct is not supported via the MCP API', 400);
     }
 
     /**
-     * @throws \Illuminate\Http\Client\ConnectionException
+     * @throws ConnectionException
      */
     public function getProductsCount(): int
     {
@@ -147,7 +171,8 @@ final class ShopifyClient implements ShopifyClientInterface
 
     /**
      * @return array<string, mixed>
-     * @throws \Illuminate\Http\Client\ConnectionException
+     *
+     * @throws ConnectionException
      */
     public function updateInventory(string $inventoryItemId, int $quantity): array
     {
@@ -158,11 +183,10 @@ final class ShopifyClient implements ShopifyClientInterface
             ]);
 
             if (empty($inventoryLevels['inventory_levels'])) {
-                $this->logger->warning('No inventory levels found', [
-                    'inventory_item_id' => $inventoryItemId,
-                ]);
-
-                return [];
+                throw new ShopifyApiException(
+                    "No inventory levels found for inventory item {$inventoryItemId}",
+                    404,
+                );
             }
 
             $locationId = $inventoryLevels['inventory_levels'][0]['location_id'];
@@ -176,12 +200,8 @@ final class ShopifyClient implements ShopifyClientInterface
             return $result['inventory_level'] ?? [];
         }
 
-        // MCP API doesn't support inventory updates
-        $this->logger->warning('updateInventory not supported via MCP API', [
-            'inventory_item_id' => $inventoryItemId,
-        ]);
-
-        return [];
+        // MCP API doesn't support inventory updates — fail loudly.
+        throw new ShopifyApiException('updateInventory is not supported via the MCP API', 400);
     }
 
     /**
@@ -207,7 +227,8 @@ final class ShopifyClient implements ShopifyClientInterface
 
     /**
      * Get access token - either static or via OAuth
-     * @throws \Illuminate\Http\Client\ConnectionException
+     *
+     * @throws ConnectionException
      */
     private function getAccessToken(): string
     {
@@ -228,7 +249,7 @@ final class ShopifyClient implements ShopifyClientInterface
     }
 
     /**
-     * @throws \Illuminate\Http\Client\ConnectionException
+     * @throws ConnectionException
      */
     private function getOAuthToken(): string
     {
@@ -246,7 +267,7 @@ final class ShopifyClient implements ShopifyClientInterface
         ]);
 
         // Use form-urlencoded as per Shopify docs
-        $response = Http::asForm()->post($this->oauthEndpoint, [
+        $response = $this->http()->asForm()->post($this->oauthEndpoint, [
             'grant_type' => 'client_credentials',
             'client_id' => $this->clientId,
             'client_secret' => $this->clientSecret,
@@ -273,13 +294,17 @@ final class ShopifyClient implements ShopifyClientInterface
                 'body' => $body,
             ]);
 
+            // Body is logged above; keep it out of the exception message.
             throw new ShopifyApiException(
-                'Failed to obtain OAuth token: '.$body,
+                'Failed to obtain OAuth token',
                 $response->status(),
             );
         }
 
         $data = $response->json();
+        if (! is_array($data) || empty($data['access_token']) || ! is_string($data['access_token'])) {
+            throw new ShopifyApiException('Malformed OAuth token response from Shopify', 502);
+        }
         $token = $data['access_token'];
         $expiresIn = $data['expires_in'] ?? 3600; // Default 1 hour
 
@@ -296,11 +321,21 @@ final class ShopifyClient implements ShopifyClientInterface
     }
 
     /**
-     * @throws \Illuminate\Http\Client\ConnectionException
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, mixed>
+     *
+     * @throws ConnectionException
      * @throws \JsonException
      */
     private function mcpRequest(string $method, array $arguments = []): array
     {
+        if (! $this->canUseOAuth()) {
+            throw new ShopifyApiException(
+                'Shopify MCP API requires configured OAuth credentials (SHOPIFY_API_KEY + SHOPIFY_API_SECRET)',
+                401,
+            );
+        }
+
         $token = $this->getOAuthToken();
 
         $this->logger->debug('Shopify MCP request', [
@@ -308,7 +343,7 @@ final class ShopifyClient implements ShopifyClientInterface
             'arguments' => $arguments,
         ]);
 
-        $response = Http::withHeaders([
+        $response = $this->http()->withHeaders([
             'Content-Type' => 'application/json',
             'Authorization' => "Bearer {$token}",
         ])->post(self::MCP_ENDPOINT, [
@@ -339,23 +374,81 @@ final class ShopifyClient implements ShopifyClientInterface
             'result' => $result,
         ]);
 
-        if (isset($result['error'])) {
-            throw new ShopifyApiException(
-                'Shopify MCP error: '. json_encode($result['error'], JSON_THROW_ON_ERROR),
-                400,
-            );
+        if (! is_array($result)) {
+            throw new ShopifyApiException('Malformed MCP response from Shopify', 502);
         }
 
-        return $result['result'] ?? $result;
+        if (isset($result['error'])) {
+            throw new ShopifyApiException('Shopify MCP error', 400);
+        }
+
+        $unwrapped = $result['result'] ?? $result;
+
+        return is_array($unwrapped) ? $unwrapped : [];
+    }
+
+    /**
+     * HTTP client factory: bounded timeouts and retries only on transient
+     * failures (connection errors, 429, 5xx). Callers still inspect the
+     * final response for non-retryable statuses.
+     */
+    private function http(): PendingRequest
+    {
+        return Http::timeout(10)
+            ->connectTimeout(3)
+            ->retry(3, 200, function (\Throwable $exception): bool {
+                // Connection failures (no response) are transient; HTTP
+                // failures only retry on 429/5xx.
+                $status = $exception instanceof RequestException
+                    ? $exception->response->status()
+                    : null;
+
+                return $status === null || $status === 429 || $status >= 500;
+            }, throw: false);
+    }
+
+    /**
+     * Extract the cursor for the next page from a Shopify Link header.
+     *
+     * @param  array<int, string>|string|null  $linkHeader
+     */
+    private function nextPageInfo(array|string|null $linkHeader): ?string
+    {
+        if ($linkHeader === null) {
+            return null;
+        }
+
+        $link = is_array($linkHeader) ? implode(', ', $linkHeader) : $linkHeader;
+
+        if (preg_match('/<[^>]*[?&]page_info=([^>&"]+)[^>]*>;\s*rel="next"/', $link, $matches) === 1) {
+            return urldecode($matches[1]);
+        }
+
+        return null;
     }
 
     /**
      * Make Admin REST API request
      *
+     * @param  array<string, mixed>  $data
      * @return array<string, mixed>
-     * @throws \Illuminate\Http\Client\ConnectionException
+     *
+     * @throws ConnectionException
      */
     private function adminApiRequest(string $method, string $endpoint, array $data = []): array
+    {
+        [$result] = $this->adminApiRequestRaw($method, $endpoint, $data);
+
+        return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{0: array<string, mixed>, 1: array<string, string>}
+     *
+     * @throws ConnectionException
+     */
+    private function adminApiRequestRaw(string $method, string $endpoint, array $data = []): array
     {
         $url = "{$this->adminApiBaseUrl}/{$endpoint}";
         $token = $this->getAccessToken();
@@ -366,18 +459,22 @@ final class ShopifyClient implements ShopifyClientInterface
             'data' => $data,
         ]);
 
-        $request = Http::withHeaders([
+        $request = $this->http()->withHeaders([
             'Content-Type' => 'application/json',
             'X-Shopify-Access-Token' => $token,
         ]);
 
-        $response = match (strtoupper($method)) {
-            'GET' => $request->get($url, $data),
-            'POST' => $request->post($url, $data),
-            'PUT' => $request->put($url, $data),
-            'DELETE' => $request->delete($url),
-            default => throw new ShopifyApiException("Unsupported HTTP method: {$method}", 400),
-        };
+        try {
+            $response = match (strtoupper($method)) {
+                'GET' => $request->get($url, $data),
+                'POST' => $request->post($url, $data),
+                'PUT' => $request->put($url, $data),
+                'DELETE' => $request->delete($url),
+                default => throw new ShopifyApiException("Unsupported HTTP method: {$method}", 400),
+            };
+        } catch (ConnectionException $e) {
+            throw new ShopifyApiException('Shopify API unreachable', 502, $e);
+        }
 
         if ($response->failed()) {
             $this->logger->error('Shopify Admin API error', [
@@ -385,8 +482,9 @@ final class ShopifyClient implements ShopifyClientInterface
                 'body' => $response->body(),
             ]);
 
+            // Status only in the exception — the body stays in server logs.
             throw new ShopifyApiException(
-                "Shopify Admin API returned error: {$response->status()} - {$response->body()}",
+                "Shopify Admin API returned error: {$response->status()}",
                 $response->status(),
             );
         }
@@ -397,7 +495,12 @@ final class ShopifyClient implements ShopifyClientInterface
             'result' => $result,
         ]);
 
-        return $result;
+        $headers = [];
+        foreach ($response->headers() as $name => $values) {
+            $headers[$name] = implode(', ', $values);
+        }
+
+        return [is_array($result) ? $result : [], $headers];
     }
 
     /**
@@ -409,7 +512,7 @@ final class ShopifyClient implements ShopifyClientInterface
     }
 
     /**
-     * @param  array<string, mixed>  $result
+     * @param  array<array-key, mixed>  $result
      * @return array<int, array<string, mixed>>
      */
     private function extractProductsFromMcpResponse(array $result): array
@@ -464,15 +567,15 @@ final class ShopifyClient implements ShopifyClientInterface
             $shopifyProductId = $matches[1];
         }
 
-        // Price is in cents, convert to dollars
-        $price = '0.00';
-        if (isset($firstVariant['price']['amount'])) {
-            $price = number_format($firstVariant['price']['amount'] / 100, 2, '.', '');
-        }
-
-        // Build variants array in standard format
+        // Build variants array in standard format. Variants without a real
+        // SKU are skipped — never fabricate one that would later persist
+        // as if it were the merchant's SKU.
         $variants = [];
         foreach ($mcpProduct['variants'] as $index => $variant) {
+            if (empty($variant['sku'])) {
+                continue;
+            }
+
             $variantPrice = '0.00';
             if (isset($variant['price']['amount'])) {
                 $variantPrice = number_format($variant['price']['amount'] / 100, 2, '.', '');
@@ -487,10 +590,16 @@ final class ShopifyClient implements ShopifyClientInterface
             $variants[] = [
                 'id' => $variantId ?? ($index + 1),
                 'price' => $variantPrice,
-                'sku' => $variant['sku'] ?? 'MCP-'.($shopifyProductId ?? 'unknown').'-'.($index + 1),
+                'sku' => $variant['sku'],
                 'inventory_quantity' => $variant['inventory_quantity'] ?? 0,
                 'title' => $variant['displayName'] ?? $mcpProduct['title'] ?? 'Default',
             ];
+        }
+
+        if ($variants === []) {
+            $this->logger->warning('MCP product has no variants with SKUs', ['product_id' => $mcpProduct['id'] ?? 'unknown']);
+
+            return null;
         }
 
         // Generate handle from title

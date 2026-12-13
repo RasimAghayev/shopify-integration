@@ -31,6 +31,11 @@ final class InventoryController extends Controller
 
             return response()->json([
                 'message' => 'Inventory updated successfully',
+                'data' => [
+                    'sku' => $dto->sku,
+                    'inventory' => $dto->quantity,
+                    'quantity' => $dto->quantity,
+                ],
                 'sku' => $dto->sku,
                 'quantity' => $dto->quantity,
             ]);

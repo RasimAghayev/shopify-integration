@@ -28,9 +28,26 @@ final readonly class RedisCache implements CacheInterface
         Cache::forget($this->prefixKey($key));
     }
 
+    /**
+     * @template TCacheValue
+     *
+     * @param  callable(): TCacheValue  $callback
+     * @return TCacheValue
+     */
     public function remember(string $key, int $ttl, callable $callback): mixed
     {
-        return Cache::remember($this->prefixKey($key), $ttl, $callback);
+        // Manual get/compute/put (instead of Cache::remember) so the
+        // generic callback type resolves cleanly under PHPStan/Larastan.
+        $value = Cache::get($this->prefixKey($key));
+
+        if ($value !== null) {
+            return $value;
+        }
+
+        $value = $callback();
+        Cache::put($this->prefixKey($key), $value, $ttl);
+
+        return $value;
     }
 
     public function has(string $key): bool
@@ -40,7 +57,10 @@ final readonly class RedisCache implements CacheInterface
 
     public function flush(): void
     {
-        Cache::flush();
+        // Laravel's Cache::flush() wipes the entire store (other apps, OAuth
+        // tokens, locks) — refuse rather than silently destroy shared state.
+        // Use flushTags() for scoped invalidation.
+        throw new \BadMethodCallException('Cache::flush() is disabled; use flushTags() for scoped invalidation.');
     }
 
     public function setWithTags(array $tags, string $key, mixed $value, int $ttl = 3600): void
@@ -48,9 +68,25 @@ final readonly class RedisCache implements CacheInterface
         Cache::tags($tags)->put($this->prefixKey($key), $value, $ttl);
     }
 
+    /**
+     * @template TCacheValue
+     *
+     * @param  array<int, string>  $tags
+     * @param  callable(): TCacheValue  $callback
+     * @return TCacheValue
+     */
     public function rememberWithTags(array $tags, string $key, int $ttl, callable $callback): mixed
     {
-        return Cache::tags($tags)->remember($this->prefixKey($key), $ttl, $callback);
+        $value = Cache::tags($tags)->get($this->prefixKey($key));
+
+        if ($value !== null) {
+            return $value;
+        }
+
+        $value = $callback();
+        Cache::tags($tags)->put($this->prefixKey($key), $value, $ttl);
+
+        return $value;
     }
 
     public function flushTags(array $tags): void

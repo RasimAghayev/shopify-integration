@@ -1,5 +1,12 @@
 # Architecture — Shopify Integration
 
+> **Target addendum (migration, 2026-12-13):** the baseline audit below describes the
+> pre-fix system (`420fb6c` lineage). The modernized target is documented in
+> `docs/migration/TARGET_ARCHITECTURE.md`. Key deltas: Bearer-token API auth (fail-closed),
+> test-defined snake_case contract, hard-delete semantics, GHCR digest-pinned prod deploys,
+> full blocking CI (GitHub + GitLab), hardened Docker/nginx/compose. Where this document and
+> the migration docs disagree, the migration docs win.
+
 **Audited baseline:** `420fb6c1975e68b6d5353b1b6af5cfa69622d636` (`phase-3/audit-plan`). This document describes the inspected implementation, not a verified production deployment.
 
 ## System context

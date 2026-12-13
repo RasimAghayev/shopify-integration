@@ -1,5 +1,6 @@
 import type { Price } from '~/types/product'
 
+/** Backend Price.amount is in minor units (cents); this formats it as major units. */
 export function formatPrice(price: Price): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',

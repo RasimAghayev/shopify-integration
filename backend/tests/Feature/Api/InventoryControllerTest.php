@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Src\Infrastructure\Persistence\Eloquent\ProductModel;
 use Tests\TestCase;
 
@@ -12,7 +13,7 @@ final class InventoryControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @test */
+    #[Test]
     public function it_updates_inventory(): void
     {
         ProductModel::factory()->create([
@@ -35,7 +36,7 @@ final class InventoryControllerTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_404_for_nonexistent_sku(): void
     {
         $response = $this->putJson('/api/v1/inventory', [
@@ -47,7 +48,7 @@ final class InventoryControllerTest extends TestCase
             ->assertJsonStructure(['error', 'message']);
     }
 
-    /** @test */
+    #[Test]
     public function it_validates_request_body(): void
     {
         $response = $this->putJson('/api/v1/inventory', []);
@@ -56,7 +57,7 @@ final class InventoryControllerTest extends TestCase
             ->assertJsonValidationErrors(['sku', 'quantity']);
     }
 
-    /** @test */
+    #[Test]
     public function it_validates_quantity_is_not_negative(): void
     {
         ProductModel::factory()->create(['sku' => 'INV-002']);
@@ -70,7 +71,7 @@ final class InventoryControllerTest extends TestCase
             ->assertJsonValidationErrors(['quantity']);
     }
 
-    /** @test */
+    #[Test]
     public function it_validates_quantity_is_integer(): void
     {
         $response = $this->putJson('/api/v1/inventory', [
@@ -82,7 +83,7 @@ final class InventoryControllerTest extends TestCase
             ->assertJsonValidationErrors(['quantity']);
     }
 
-    /** @test */
+    #[Test]
     public function it_allows_zero_quantity(): void
     {
         ProductModel::factory()->create([

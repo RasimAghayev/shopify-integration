@@ -7,7 +7,7 @@ interface Props {
   product: Product
 }
 
-const props = defineProps<Props>()
+defineProps<Props>()
 
 const emit = defineEmits<{
   view: [product: Product]
