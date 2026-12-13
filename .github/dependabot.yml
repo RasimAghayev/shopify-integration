@@ -2,27 +2,62 @@ version: 2
 updates:
   - package-ecosystem: "composer"
     directory: "/backend"
+    target-branch: "preview"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+      day: "monday"
+      time: "06:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "build(deps)"
+      prefix-development: "build(deps-dev)"
 
   - package-ecosystem: "npm"
     directory: "/frontend"
+    target-branch: "preview"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+      day: "monday"
+      time: "06:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "build(deps)"
+      prefix-development: "build(deps-dev)"
 
   - package-ecosystem: "docker"
     directory: "/backend/docker"
+    target-branch: "preview"
     schedule:
       interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build(deps)"
 
   - package-ecosystem: "docker"
     directory: "/frontend/docker"
+    target-branch: "preview"
     schedule:
       interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build(deps)"
 
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: "preview"
     schedule:
       interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci(deps)"

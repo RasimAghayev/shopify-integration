@@ -15,16 +15,16 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@pinia/nuxt": "^0.11.3",
+    "@pinia/nuxt": "^1.0.0",
     "nuxt": "^4.6.3",
-    "pinia": "^2.1.7",
+    "pinia": "^4.1.0",
     "vue": "^3.4.0",
     "vue-router": "^5.0.3"
   },
   "devDependencies": {
     "@nuxt/devtools": "^3.2.1",
     "@playwright/test": "^1.40.0",
-    "@types/node": "^25.0.0",
+    "@types/node": "^26.0.0",
     "@vitejs/plugin-vue": "^6.0.4",
     "@vue/test-utils": "^2.4.6",
     "eslint": "10.14.0",
