@@ -18,14 +18,21 @@ RUN apk add --no-cache \
     make
 
 # Note: mbstring is built-in since PHP 8.4
+# Note: opcache is intentionally not listed here. The official
+# php:8.6-fpm-alpine base image already ships OPcache (loaded via
+# conf.d), and re-installing it via docker-php-ext-install fails the
+# whole multi-extension install at the install step:
+#   cp: can't stat 'modules/*': No such file or directory
+#   make: *** [Makefile:89: install-modules] Error 1
+# (php-prod.ini only sets [opcache] directives, no zend_extension line,
+# consistent with opcache coming from the base image.)
 RUN docker-php-ext-install -j$(nproc) \
         pdo \
         pdo_pgsql \
         zip \
         exif \
         pcntl \
-        bcmath \
-        opcache
+        bcmath
 
 # gd is configured and installed separately: combining a pre-configured gd
 # with a parallel multi-extension install fails at the install step with
