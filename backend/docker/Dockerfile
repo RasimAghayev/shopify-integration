@@ -40,8 +40,14 @@ RUN docker-php-ext-install -j$(nproc) \
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j$(nproc) gd
 
-RUN pecl install redis \
+# pecl/PEAR is no longer bundled in the php:8.6 images ("pecl: not found"),
+# so fetch the extension tarball from pecl.php.net and build it directly.
+RUN curl -fsSL https://pecl.php.net/get/redis.tgz -o /tmp/redis.tgz \
+    && mkdir -p /usr/src/php/ext/redis \
+    && tar -xzf /tmp/redis.tgz -C /usr/src/php/ext/redis --strip-components=1 \
+    && docker-php-ext-install redis \
     && docker-php-ext-enable redis \
+    && rm -f /tmp/redis.tgz \
     && apk del .build-deps
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -52,8 +58,12 @@ WORKDIR /var/www/html
 FROM base AS development
 
 RUN apk add --no-cache --virtual .build-deps autoconf g++ make linux-headers \
-    && pecl install xdebug \
+    && curl -fsSL https://pecl.php.net/get/xdebug.tgz -o /tmp/xdebug.tgz \
+    && mkdir -p /usr/src/php/ext/xdebug \
+    && tar -xzf /tmp/xdebug.tgz -C /usr/src/php/ext/xdebug --strip-components=1 \
+    && docker-php-ext-install xdebug \
     && docker-php-ext-enable xdebug \
+    && rm -f /tmp/xdebug.tgz \
     && apk del .build-deps
 
 COPY docker/php-fpm/php-dev.ini /usr/local/etc/php/conf.d/custom.ini
