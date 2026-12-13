@@ -1,0 +1,67 @@
+name: Sync to GitLab (manual)
+
+# GitHub is the primary source of truth; GitLab is a secondary mirror.
+# This workflow mirrors ONE long-lived branch GitHub -> GitLab, but only
+# when a human dispatches it here (workflow_dispatch). There are NO push
+# triggers, so it can never create CI loops or surprise pushes.
+#
+# Safety properties:
+# - No force-push: if GitLab's branch has diverged, the push is rejected
+#   and the run fails visibly instead of overwriting history.
+# - Requires the GITLAB_TOKEN secret (owner-managed, repo Settings ->
+#   Secrets and variables -> Actions). The token needs push access to the
+#   GitLab project. If the secret is missing the run fails with a clear
+#   message and pushes nothing.
+# - Only main/preview/test can be selected.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "GitHub branch to mirror to GitLab"
+        required: true
+        default: preview
+        type: choice
+        options:
+          - preview
+          - main
+          - test
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: Sync branch to GitLab
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require GITLAB_TOKEN secret
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          if [ -z "$GITLAB_TOKEN" ]; then
+            echo "::error::GITLAB_TOKEN secret is not configured. Add it under Settings -> Secrets and variables -> Actions (GitLab access token with push scope for RasimAghayev/shopify-integration). Nothing was pushed."
+            exit 1
+          fi
+          echo "GITLAB_TOKEN present."
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Push branch to GitLab (fast-forward only, never force)
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          set -euo pipefail
+          case "$BRANCH" in
+            main|preview|test) ;;
+            *) echo "::error::Refusing to sync unexpected branch '$BRANCH'"; exit 1 ;;
+          esac
+          git remote add gitlab "https://oauth2:${GITLAB_TOKEN}@gitlab.com/RasimAghayev/shopify-integration.git"
+          echo "Syncing GitHub $BRANCH ($(git rev-parse --short HEAD)) -> GitLab $BRANCH"
+          # Plain push: fast-forward only. A diverged GitLab branch rejects
+          # the push instead of being overwritten (no --force, ever).
+          git push gitlab "HEAD:refs/heads/${BRANCH}"
+          echo "Sync complete."

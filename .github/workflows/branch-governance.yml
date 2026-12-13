@@ -1,0 +1,33 @@
+name: Branch Governance
+
+# Governance rule: the ONLY branch allowed to target `main` is `preview`
+# (test -> preview -> main). This check runs on every PR to main and fails
+# for any other head branch (test/feature/fix/renovate/dependabot -> main).
+# It is listed as a required status check on `main`, so such PRs cannot be
+# merged even by an admin. Direct pushes to main are blocked by branch
+# protection (required PR + required checks, force-push disabled).
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  check-head-branch:
+    name: Branch Governance
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only preview may target main
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          echo "PR target: $BASE_REF <- $HEAD_REF"
+          if [ "$HEAD_REF" != "preview" ]; then
+            echo "::error::Branch governance violation: only 'preview' may open a PR targeting 'main' (got '$HEAD_REF' -> '$BASE_REF'). Flow must be test -> preview -> main. Renovate/Dependabot target preview."
+            exit 1
+          fi
+          echo "OK: preview -> main promotion."
