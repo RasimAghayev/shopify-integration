@@ -52,6 +52,7 @@ updates:
 
   - package-ecosystem: "docker"
     directory: "/infrastructure/docker/nginx"
+    target-branch: "preview"
     schedule:
       interval: "weekly"
       day: "monday"
