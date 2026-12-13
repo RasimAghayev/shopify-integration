@@ -18,16 +18,20 @@ RUN apk add --no-cache \
     make
 
 # Note: mbstring is built-in since PHP 8.4
-RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j$(nproc) \
+RUN docker-php-ext-install -j$(nproc) \
         pdo \
         pdo_pgsql \
         zip \
         exif \
         pcntl \
         bcmath \
-        gd \
         opcache
+
+# gd is configured and installed separately: combining a pre-configured gd
+# with a parallel multi-extension install fails at the install step with
+# "cp: can't stat 'modules/*': No such file or directory".
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j$(nproc) gd
 
 RUN pecl install redis \
     && docker-php-ext-enable redis \
