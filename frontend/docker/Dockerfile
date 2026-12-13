@@ -3,9 +3,8 @@ FROM node:26-alpine AS development
 
 WORKDIR /app
 
-COPY package*.json ./
-
-RUN npm install
+COPY package.json package-lock.json ./
+RUN npm ci
 
 COPY . .
 
@@ -18,25 +17,26 @@ FROM node:26-alpine AS builder
 
 WORKDIR /app
 
-COPY package*.json ./
-
-RUN npm install
+COPY package.json package-lock.json ./
+RUN npm ci
 
 COPY . .
 
 RUN npm run build
 
-# Stage 3: Production
+# Stage 3: Production (runs as the unprivileged `node` user)
 FROM node:26-alpine AS production
 
 WORKDIR /app
 
-COPY --from=builder /app/.output /app/.output
-COPY --from=builder /app/package*.json ./
+COPY --from=builder --chown=node:node /app/.output /app/.output
+COPY --from=builder --chown=node:node /app/package.json /app/package-lock.json ./
 
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
+
+USER node
 
 EXPOSE 3000
 

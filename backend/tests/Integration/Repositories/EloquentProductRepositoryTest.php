@@ -24,7 +24,7 @@ final class EloquentProductRepositoryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->repository = new EloquentProductRepository();
+        $this->repository = new EloquentProductRepository;
     }
 
     /** @test */

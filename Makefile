@@ -1,158 +1,135 @@
-.PHONY: help up down build test migrate fresh logs shell prod-up prod-down prod-logs prod-deploy
+COMPOSE := docker compose
+COMPOSE_PROD := docker compose -f docker-compose.prod.yml
 
-# Colors
-GREEN  := \033[0;32m
-YELLOW := \033[0;33m
-BLUE   := \033[0;34m
-NC     := \033[0m
+.PHONY: help up down build rebuild restart install migrate seed fresh logs shell tinker \
+        test test-unit test-coverage lint lint-fix analyse quality setup setup-hooks \
+        prod-up prod-down prod-logs prod-deploy prod-backup prod-cache-clear
 
 help:
-	@echo "$(GREEN)═══════════════════════════════════════════════════════════$(NC)"
-	@echo "$(GREEN)  Shopify Integration - Makefile Commands$(NC)"
-	@echo "$(GREEN)═══════════════════════════════════════════════════════════$(NC)"
-	@echo ""
-	@echo "$(BLUE)Development:$(NC)"
-	@echo "  $(YELLOW)up$(NC)           - Start all containers"
-	@echo "  $(YELLOW)down$(NC)         - Stop all containers"
-	@echo "  $(YELLOW)restart$(NC)      - Restart all containers"
-	@echo "  $(YELLOW)build$(NC)        - Build all containers"
-	@echo "  $(YELLOW)rebuild$(NC)      - Rebuild and restart"
-	@echo "  $(YELLOW)install$(NC)      - Install dependencies (backend + frontend)"
-	@echo "  $(YELLOW)migrate$(NC)      - Run database migrations"
-	@echo "  $(YELLOW)seed$(NC)         - Seed database with mock products"
-	@echo "  $(YELLOW)fresh$(NC)        - Fresh install with seed data"
-	@echo "  $(YELLOW)logs$(NC)         - View container logs"
-	@echo "  $(YELLOW)shell$(NC)        - Open shell in backend container"
-	@echo "  $(YELLOW)tinker$(NC)       - Open Laravel tinker"
-	@echo ""
-	@echo "$(BLUE)Testing:$(NC)"
-	@echo "  $(YELLOW)test$(NC)         - Run all tests (backend + frontend)"
-	@echo "  $(YELLOW)test-unit$(NC)    - Run unit tests only"
-	@echo "  $(YELLOW)test-coverage$(NC) - Run tests with coverage"
-	@echo ""
-	@echo "$(BLUE)Code Quality:$(NC)"
-	@echo "  $(YELLOW)lint$(NC)         - Run linters (Pint + ESLint)"
-	@echo "  $(YELLOW)analyse$(NC)      - Run PHPStan analysis"
-	@echo "  $(YELLOW)quality$(NC)      - Run all quality checks"
-	@echo ""
-	@echo "$(BLUE)Production:$(NC)"
-	@echo "  $(YELLOW)prod-up$(NC)      - Start production containers"
-	@echo "  $(YELLOW)prod-down$(NC)    - Stop production containers"
-	@echo "  $(YELLOW)prod-logs$(NC)    - View production logs"
-	@echo "  $(YELLOW)prod-deploy$(NC)  - Deploy latest changes"
-	@echo "  $(YELLOW)prod-backup$(NC)  - Backup production database"
-	@echo ""
+	@echo "Usage: make <target>"
+	@echo "  up                Start dev containers"
+	@echo "  down              Stop dev containers"
+	@echo "  build             Build dev images"
+	@echo "  rebuild           Rebuild + restart dev images"
+	@echo "  install           Install backend + frontend dependencies (in containers)"
+	@echo "  migrate           Run migrations"
+	@echo "  seed              Seed mock products"
+	@echo "  fresh             Destructive reset (requires CONFIRM_FRESH=1)"
+	@echo "  logs              Tail dev logs"
+	@echo "  shell             Shell in backend container"
+	@echo "  tinker            Laravel tinker"
+	@echo "  test              Backend + frontend tests"
+	@echo "  test-unit         Backend unit suite only"
+	@echo "  test-coverage     Backend tests with coverage (min 80%)"
+	@echo "  lint              Pint --test + ESLint (no auto-fix)"
+	@echo "  lint-fix          Pint (fix) + ESLint --fix"
+	@echo "  analyse           PHPStan"
+	@echo "  quality           lint + analyse + test"
+	@echo "  setup             up + install + migrate + seed"
+	@echo "  setup-hooks       Point git hooks at .githooks (gitleaks pre-commit)"
+	@echo "  prod-up           Start production containers (digest-pinned images)"
+	@echo "  prod-down         Stop production containers"
+	@echo "  prod-logs         Tail production logs"
+	@echo "  prod-deploy       Pull + up + migrate + cache (production compose)"
+	@echo "  prod-backup       Backup production database"
+	@echo "  prod-cache-clear  Clear Laravel caches (production)"
 
 up:
-	docker-compose up -d
+	$(COMPOSE) up -d
 
 down:
-	docker-compose down
+	$(COMPOSE) down
 
 build:
-	docker-compose build
-
-restart:
-	@echo "$(YELLOW)Restarting containers...$(NC)"
-	docker compose restart
-	@echo "$(GREEN)Containers restarted!$(NC)"
-
-install:
-	@echo "$(GREEN)Installing dependencies...$(NC)"
-	docker compose exec backend composer install
-	docker compose exec frontend npm install
-	@echo "$(GREEN)Dependencies installed!$(NC)"
-
-test:
-	@echo "$(GREEN)Running all tests...$(NC)"
-	docker compose exec backend php artisan test
-	docker compose exec frontend npm run test:unit -- --run
-
-test-unit:
-	@echo "$(GREEN)Running unit tests...$(NC)"
-	docker compose exec backend php artisan test --testsuite=Unit
-
-test-coverage:
-	@echo "$(GREEN)Running tests with coverage...$(NC)"
-	docker compose exec backend php artisan test --coverage --min=80
-
-migrate:
-	@echo "$(GREEN)Running migrations...$(NC)"
-	docker compose exec backend php artisan migrate
-	@echo "$(GREEN)Migrations completed!$(NC)"
-
-seed:
-	@echo "$(GREEN)Seeding database with mock products...$(NC)"
-	docker compose exec backend php artisan db:seed
-	@echo "$(GREEN)Database seeded!$(NC)"
-
-fresh:
-	@echo "$(YELLOW)Fresh install (this will delete all data)...$(NC)"
-	docker compose down -v
-	docker compose build
-	docker compose up -d
-	@echo "$(BLUE)Waiting for services to start...$(NC)"
-	sleep 10
-	docker compose exec backend php artisan migrate
-	@echo "$(GREEN)Fresh install completed!$(NC)"
+	$(COMPOSE) build
 
 rebuild:
-	@echo "$(YELLOW)Rebuilding containers...$(NC)"
-	docker compose build
-	docker compose restart
-	@echo "$(GREEN)Rebuild completed!$(NC)"
+	$(COMPOSE) build
+	$(COMPOSE) up -d
+
+restart:
+	$(COMPOSE) restart
+
+install:
+	$(COMPOSE) exec backend composer install
+	$(COMPOSE) exec frontend npm ci
+
+migrate:
+	$(COMPOSE) exec backend php artisan migrate
+
+seed:
+	$(COMPOSE) exec backend php artisan db:seed
+
+fresh:
+	@test "$(CONFIRM_FRESH)" = "1" || { echo "Refusing destructive reset: run as 'CONFIRM_FRESH=1 make fresh'"; exit 1; }
+	$(COMPOSE) down -v
+	$(COMPOSE) build
+	$(COMPOSE) up -d
+	sleep 10
+	$(COMPOSE) exec backend php artisan migrate --force
 
 logs:
-	docker compose logs -f
+	$(COMPOSE) logs -f
 
 shell:
-	docker compose exec backend sh
+	$(COMPOSE) exec backend sh
 
 tinker:
-	docker compose exec backend php artisan tinker
+	$(COMPOSE) exec backend php artisan tinker
+
+test:
+	$(COMPOSE) exec backend php artisan test
+	$(COMPOSE) exec frontend npm run test:unit -- --run
+
+test-unit:
+	$(COMPOSE) exec backend php artisan test --testsuite=Unit
+
+test-coverage:
+	$(COMPOSE) exec backend php artisan test --coverage --min=80
 
 lint:
-	@echo "$(GREEN)Running linters...$(NC)"
-	docker compose exec backend composer lint
-	docker compose exec frontend npm run lint
+	$(COMPOSE) exec backend composer lint:check
+	$(COMPOSE) exec frontend npm run lint
+
+lint-fix:
+	$(COMPOSE) exec backend composer lint
+	$(COMPOSE) exec frontend npm run lint:fix
 
 analyse:
-	@echo "$(GREEN)Running static analysis...$(NC)"
-	docker compose exec backend composer analyse
+	$(COMPOSE) exec backend composer analyse
 
 quality: lint analyse test
-	@echo "$(GREEN)All quality checks passed!$(NC)"
 
 setup: up install migrate seed
-	@echo "$(GREEN)═══════════════════════════════════════════════════════$(NC)"
-	@echo "$(GREEN)  Setup completed! Access the app at:$(NC)"
-	@echo "$(BLUE)  Frontend: http://localhost:3000$(NC)"
-	@echo "$(BLUE)  Backend:  http://localhost/api$(NC)"
-	@echo "$(GREEN)═══════════════════════════════════════════════════════=$(NC)"
+	@echo "Setup complete: frontend http://localhost:3000  API http://localhost/api"
 
-# Production commands
+setup-hooks:
+	git config core.hooksPath .githooks
+	@echo "Git hooks enabled (.githooks). Requires gitleaks on PATH."
+
 prod-up:
-	docker-compose -f docker-compose.prod.yml up -d
+	$(COMPOSE_PROD) config -q
+	$(COMPOSE_PROD) up -d
 
 prod-down:
-	docker-compose -f docker-compose.prod.yml down
+	$(COMPOSE_PROD) down
 
 prod-logs:
-	docker-compose -f docker-compose.prod.yml logs -f
+	$(COMPOSE_PROD) logs -f
 
 prod-deploy:
-	git pull origin main
-	docker-compose -f docker-compose.prod.yml pull
-	docker-compose -f docker-compose.prod.yml up -d
-	docker-compose -f docker-compose.prod.yml exec -T backend php artisan migrate --force
-	docker-compose -f docker-compose.prod.yml exec -T backend php artisan config:cache
-	docker-compose -f docker-compose.prod.yml exec -T backend php artisan route:cache
-	docker-compose -f docker-compose.prod.yml restart queue-worker
+	$(COMPOSE_PROD) config -q
+	$(COMPOSE_PROD) pull
+	$(COMPOSE_PROD) up -d --remove-orphans
+	$(COMPOSE_PROD) exec -T backend php artisan migrate --force
+	$(COMPOSE_PROD) exec -T backend php artisan config:cache
+	$(COMPOSE_PROD) exec -T backend php artisan route:cache
+	$(COMPOSE_PROD) restart queue-worker
 
 prod-backup:
 	./scripts/backup-database.sh
 
 prod-cache-clear:
-	docker-compose -f docker-compose.prod.yml exec backend php artisan cache:clear
-	docker-compose -f docker-compose.prod.yml exec backend php artisan config:clear
-	docker-compose -f docker-compose.prod.yml exec backend php artisan route:clear
+	$(COMPOSE_PROD) exec backend php artisan cache:clear
+	$(COMPOSE_PROD) exec backend php artisan config:clear
+	$(COMPOSE_PROD) exec backend php artisan route:clear

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import type { SyncStatus, SyncError, SyncHistoryItem } from '~/types/sync'
 import type { BulkSyncResult } from '~/types/api'
+import { apiRequest, extractApiError } from '~/utils/api'
 
 interface SyncState {
   status: SyncStatus
@@ -69,15 +70,14 @@ export const useSyncStore = defineStore('sync', {
       this.startSync(`Syncing product ${shopifyId}...`)
 
       try {
-        const config = useRuntimeConfig()
-        await $fetch(`${config.public.apiBase}/v1/sync/product`, {
+        await apiRequest('/v1/sync/product', {
           method: 'POST',
           body: { shopify_id: shopifyId }
         })
 
         this.completeSync('Product synced successfully')
       } catch (e) {
-        this.failSync('Failed to sync product')
+        this.failSync(extractApiError(e, 'Failed to sync product'))
         throw e
       }
     },
@@ -86,51 +86,44 @@ export const useSyncStore = defineStore('sync', {
       this.startSync(`Syncing ${shopifyIds.length} products...`)
 
       try {
-        const config = useRuntimeConfig()
-        const result = await $fetch<BulkSyncResult>(
-          `${config.public.apiBase}/v1/sync/bulk/immediate`,
-          {
-            method: 'POST',
-            body: { shopify_ids: shopifyIds }
-          }
-        )
+        const result = await apiRequest<BulkSyncResult>('/v1/sync/bulk/immediate', {
+          method: 'POST',
+          body: { shopify_ids: shopifyIds }
+        })
 
-        if (result.failedCount > 0) {
+        if (result.failed_count > 0) {
           this.failSync(
-            `Sync completed with ${result.failedCount} errors`,
+            `Sync completed with ${result.failed_count} errors`,
             result.errors.map(e => ({
-              ...e,
+              shopifyId: e.shopify_id,
+              error: e.error,
               timestamp: new Date().toISOString()
             }))
           )
         } else {
           this.completeSync(
-            `Successfully synced ${result.successCount} products`
+            `Successfully synced ${result.success_count} products`
           )
         }
 
         return result
       } catch (e) {
-        this.failSync('Bulk sync failed')
+        this.failSync(extractApiError(e, 'Bulk sync failed'))
         throw e
       }
     },
 
     async queueBulkSync(shopifyIds: string[]) {
       try {
-        const config = useRuntimeConfig()
-        const result = await $fetch<{ message: string; count: number }>(
-          `${config.public.apiBase}/v1/sync/bulk`,
-          {
-            method: 'POST',
-            body: { shopify_ids: shopifyIds }
-          }
-        )
+        const result = await apiRequest<{ message: string, queued_count: number }>('/v1/sync/bulk', {
+          method: 'POST',
+          body: { shopify_ids: shopifyIds }
+        })
 
         this.message = result.message
         return result
       } catch (e) {
-        this.failSync('Failed to queue sync jobs')
+        this.failSync(extractApiError(e, 'Failed to queue sync jobs'))
         throw e
       }
     }

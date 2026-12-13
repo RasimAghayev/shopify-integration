@@ -3,18 +3,19 @@ import SyncStatus from "../../components/sync/SyncStatus.vue";
 import Input from "../../components/ui/Input.vue";
 import Button from "../../components/ui/Button.vue";
 import Modal from "../../components/ui/Modal.vue";
+import { isValidShopifyId } from '~/utils/validators'
 
 definePageMeta({
   layout: 'default'
 })
 
-const { isSyncing, syncProduct, reset } = useSync()
+const { isSyncing, syncProduct, syncBulk, reset } = useSync()
 
 const shopifyId = ref('')
 const showBulkModal = ref(false)
 const bulkIds = ref('')
 
-const isValidId = computed(() => /^\d+$/.test(shopifyId.value.trim()))
+const isValidId = computed(() => isValidShopifyId(shopifyId.value))
 
 async function handleSingleSync() {
   if (!shopifyId.value.trim()) return
@@ -28,15 +29,16 @@ async function handleSingleSync() {
 }
 
 async function handleBulkSync() {
-  const ids = bulkIds.value
-    .split('\n')
-    .map(id => id.trim())
-    .filter(id => /^\d+$/.test(id))
+  const ids = [...new Set(
+    bulkIds.value
+      .split('\n')
+      .map(id => id.trim())
+      .filter(id => isValidShopifyId(id))
+  )]
 
   if (ids.length === 0) return
 
   try {
-    const { syncBulk } = useSync()
     await syncBulk(ids)
     showBulkModal.value = false
     bulkIds.value = ''

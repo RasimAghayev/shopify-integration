@@ -7,7 +7,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Src\Infrastructure\Persistence\Eloquent\ProductModel;
 
-class ProductSeeder extends Seeder
+final class ProductSeeder extends Seeder
 {
     public function run(): void
     {
@@ -67,10 +67,10 @@ class ProductSeeder extends Seeder
         foreach ($products as $product) {
             ProductModel::updateOrCreate(
                 ['sku' => $product['sku']],
-                $product
+                $product,
             );
         }
 
-        $this->command->info('Seeded ' . count($products) . ' products successfully!');
+        $this->command->info('Seeded '.count($products).' products successfully!');
     }
 }

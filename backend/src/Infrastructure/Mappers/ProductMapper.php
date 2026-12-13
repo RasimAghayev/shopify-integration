@@ -28,7 +28,7 @@ final readonly class ProductMapper
             'shopify_id' => $product->shopifyId,
             'variants' => array_map(
                 fn (ProductVariant $v) => $this->variantToArray($v),
-                $product->variants
+                $product->variants,
             ),
             'created_at' => $product->createdAt->format('Y-m-d H:i:s'),
             'updated_at' => $product->updatedAt->format('Y-m-d H:i:s'),

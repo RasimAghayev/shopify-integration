@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\UseCases;
 
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use Src\Application\Contracts\CacheInterface;
 use Src\Application\Contracts\EventDispatcherInterface;
 use Src\Application\Contracts\LoggerInterface;
 use Src\Application\Contracts\ShopifyClientInterface;
 use Src\Application\Services\CacheKeyGenerator;
+use Src\Application\UseCases\Product\SyncProductFromShopify\ProductSyncFailedException;
 use Src\Application\UseCases\Product\SyncProductFromShopify\SyncProductDTO;
 use Src\Application\UseCases\Product\SyncProductFromShopify\SyncProductFromShopifyUseCase;
 use Src\Domain\Product\Entities\Product;
 use Src\Domain\Product\Events\ProductSynced;
 use Src\Domain\Product\Repositories\ProductRepositoryInterface;
+use Src\Domain\Product\ValueObjects\Currency;
+use Src\Domain\Product\ValueObjects\Price;
+use Src\Domain\Product\ValueObjects\Sku;
 use Tests\TestCase;
 
 final class SyncProductFromShopifyUseCaseTest extends TestCase
@@ -42,7 +47,7 @@ final class SyncProductFromShopifyUseCaseTest extends TestCase
         $this->eventDispatcher = $this->createMock(EventDispatcherInterface::class);
         $this->logger = $this->createMock(LoggerInterface::class);
         $this->cache = $this->createMock(CacheInterface::class);
-        $this->cacheKeyGenerator = new CacheKeyGenerator();
+        $this->cacheKeyGenerator = new CacheKeyGenerator;
 
         // Allow cache flushTags to be called any number of times (void method)
         $this->cache->method('flushTags');
@@ -57,7 +62,7 @@ final class SyncProductFromShopifyUseCaseTest extends TestCase
         );
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_syncs_product_successfully(): void
     {
         $dto = new SyncProductDTO(shopifyId: '123456');
@@ -110,7 +115,7 @@ final class SyncProductFromShopifyUseCaseTest extends TestCase
         $this->assertEquals('Test Product', $result->title);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_updates_existing_product(): void
     {
         $dto = new SyncProductDTO(shopifyId: '123456');
@@ -129,9 +134,9 @@ final class SyncProductFromShopifyUseCaseTest extends TestCase
         ];
 
         $existingProduct = Product::create(
-            sku: new \Src\Domain\Product\ValueObjects\Sku('TEST-001'),
+            sku: new Sku('TEST-001'),
             title: 'Old Title',
-            price: new \Src\Domain\Product\ValueObjects\Price(1999, \Src\Domain\Product\ValueObjects\Currency::USD),
+            price: new Price(1999, Currency::USD),
             shopifyId: '123456',
         );
 
@@ -160,7 +165,7 @@ final class SyncProductFromShopifyUseCaseTest extends TestCase
         $this->assertEquals(2999, $result->price->amount);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_shopify_api_error(): void
     {
         $dto = new SyncProductDTO(shopifyId: '123456');
@@ -174,12 +179,12 @@ final class SyncProductFromShopifyUseCaseTest extends TestCase
             ->expects($this->once())
             ->method('error');
 
-        $this->expectException(\Src\Application\UseCases\Product\SyncProductFromShopify\ProductSyncFailedException::class);
+        $this->expectException(ProductSyncFailedException::class);
 
         $this->useCase->execute($dto);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_logs_sync_start_and_completion(): void
     {
         $dto = new SyncProductDTO(shopifyId: '123456');
@@ -221,15 +226,15 @@ final class SyncProductFromShopifyUseCaseTest extends TestCase
         $this->useCase->execute($dto);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_skips_update_when_force_is_false_and_product_exists(): void
     {
         $dto = new SyncProductDTO(shopifyId: '123456', forceUpdate: false);
 
         $existingProduct = Product::create(
-            sku: new \Src\Domain\Product\ValueObjects\Sku('TEST-001'),
+            sku: new Sku('TEST-001'),
             title: 'Existing Product',
-            price: new \Src\Domain\Product\ValueObjects\Price(1999, \Src\Domain\Product\ValueObjects\Currency::USD),
+            price: new Price(1999, Currency::USD),
             shopifyId: '123456',
         );
 

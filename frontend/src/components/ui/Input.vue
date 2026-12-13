@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useId } from 'vue'
+
 interface Props {
   modelValue: string
   type?: 'text' | 'email' | 'password' | 'number'
@@ -9,8 +11,11 @@ interface Props {
   required?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), {
+withDefaults(defineProps<Props>(), {
   type: 'text',
+  placeholder: '',
+  label: undefined,
+  error: undefined,
   disabled: false,
   required: false
 })
@@ -19,7 +24,9 @@ const emit = defineEmits<{
   'update:modelValue': [value: string]
 }>()
 
-const inputId = computed(() => `input-${Math.random().toString(36).slice(2)}`)
+// Stable, SSR-consistent id (Math.random() in a computed differs between
+// server render and client hydration).
+const inputId = useId()
 
 function handleInput(event: Event) {
   const target = event.target as HTMLInputElement
@@ -42,7 +49,7 @@ function handleInput(event: Event) {
       :required="required"
       :class="['input', { 'input-error': error }]"
       @input="handleInput"
-    />
+    >
     <p v-if="error" class="error-message">{{ error }}</p>
   </div>
 </template>

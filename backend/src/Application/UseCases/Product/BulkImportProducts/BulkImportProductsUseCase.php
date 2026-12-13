@@ -53,9 +53,10 @@ final readonly class BulkImportProductsUseCase
 
             } catch (Throwable $e) {
                 $failedCount++;
+                // Generic message to callers; the real exception is logged below.
                 $errors[] = [
-                    'shopifyId' => $shopifyId,
-                    'error' => $e->getMessage(),
+                    'shopify_id' => $shopifyId,
+                    'error' => 'Failed to sync product from Shopify',
                 ];
 
                 $this->logger->error('Failed to import product', [

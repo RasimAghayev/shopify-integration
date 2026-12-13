@@ -2,18 +2,73 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, "feature/**"]
   pull_request:
-    branches: [main, develop]
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  test-backend:
-    name: Backend Tests
+  lint-backend:
+    name: Backend Lint (Pint)
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: pdo, pdo_pgsql, redis, zip, bcmath, gd, exif, pcntl, opcache
+          coverage: none
+      - uses: actions/cache@v6
+        with:
+          path: backend/vendor
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-
+      - working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+      - name: Pint (check only, never auto-fix in CI)
+        working-directory: backend
+        run: vendor/bin/pint --test
 
+  analyse-backend:
+    name: Backend Analyse (PHPStan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: pdo, pdo_pgsql, redis, zip, bcmath, gd, exif, pcntl, opcache
+          coverage: none
+      - uses: actions/cache@v6
+        with:
+          path: backend/vendor
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-
+      - working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+      - name: Copy env file
+        working-directory: backend
+        run: cp .env.example .env
+      - name: PHPStan
+        working-directory: backend
+        run: vendor/bin/phpstan analyse --memory-limit=2G --no-progress
+      - name: Composer audit
+        working-directory: backend
+        run: composer audit --format=summary
+
+  test-backend:
+    name: Backend Tests (full suite)
+    runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:15-alpine
+        image: postgres:16-alpine
         env:
           POSTGRES_DB: testing
           POSTGRES_USER: postgres
@@ -25,7 +80,6 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-
       redis:
         image: redis:7-alpine
         ports:
@@ -35,94 +89,107 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-
     steps:
       - uses: actions/checkout@v7
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
-          extensions: pdo, pdo_pgsql, redis, zip, bcmath
-          coverage: pcov
-
-      - name: Cache Composer dependencies
-        uses: actions/cache@v6
+          php-version: "8.5"
+          extensions: pdo, pdo_pgsql, redis, zip, bcmath, gd, exif, pcntl, opcache
+          coverage: none
+      - uses: actions/cache@v6
         with:
           path: backend/vendor
           key: composer-${{ hashFiles('backend/composer.lock') }}
           restore-keys: composer-
-
-      - name: Install dependencies
-        working-directory: backend
+      - working-directory: backend
         run: composer install --no-interaction --prefer-dist
-
-      - name: Copy env file
-        working-directory: backend
-        run: cp .env.example .env || cp .env .env
-
-      - name: Generate key
-        working-directory: backend
+      - working-directory: backend
+        run: cp .env.example .env
+      - working-directory: backend
         run: php artisan key:generate
-
-      - name: Run tests
+      # Full suite (Unit + Feature + Integration). phpunit.xml forces
+      # sqlite :memory: for tests; the pgsql/redis services above keep
+      # parity with the Docker runtime for any non-test boot path.
+      - name: Run all tests
         working-directory: backend
         env:
           DB_CONNECTION: pgsql
           DB_HOST: 127.0.0.1
-          DB_PORT: 5432
+          DB_PORT: "5432"
           DB_DATABASE: testing
           DB_USERNAME: postgres
           DB_PASSWORD: secret
           REDIS_HOST: 127.0.0.1
           CACHE_DRIVER: array
-        run: php artisan test --testsuite=Unit
+        run: php artisan test
 
   test-frontend:
     name: Frontend Tests
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '26'
-          cache: 'npm'
+          node-version: "26"
+          cache: npm
           cache-dependency-path: frontend/package-lock.json
-
-      - name: Install dependencies
-        working-directory: frontend
+      - working-directory: frontend
         run: npm ci
-
-      - name: Run tests
+      - name: Unit tests
         working-directory: frontend
         run: npm run test:unit -- --run
-
       - name: Type check
         working-directory: frontend
         run: npm run type-check
+      - name: npm audit
+        working-directory: frontend
+        run: npm audit --audit-level=high
 
   lint-frontend:
-    name: Frontend Lint
+    name: Frontend Lint (blocking)
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '26'
-          cache: 'npm'
+          node-version: "26"
+          cache: npm
           cache-dependency-path: frontend/package-lock.json
-
-      - name: Install dependencies
-        working-directory: frontend
+      - working-directory: frontend
         run: npm ci
-
-      - name: Run ESLint
+      - name: ESLint
         working-directory: frontend
         run: npm run lint
-        continue-on-error: true
+
+  docker-build:
+    name: Docker build smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - name: Build backend (production)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/docker/Dockerfile
+          target: production
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build frontend (production)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/docker/Dockerfile
+          target: production
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build nginx
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./infrastructure/docker/nginx/Dockerfile
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
