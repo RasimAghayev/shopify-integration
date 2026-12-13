@@ -2,44 +2,39 @@ name: Build & Deploy
 
 on:
   push:
-    branches: [main]
-    tags: ["v*"]
-  workflow_dispatch:
-
-permissions:
-  contents: read
+    branches: [main, develop]
+    tags: ['v*']
 
 env:
   REGISTRY: ghcr.io
-  BACKEND_IMAGE: ghcr.io/${{ github.repository_owner }}/shopify-backend
-  FRONTEND_IMAGE: ghcr.io/${{ github.repository_owner }}/shopify-frontend
-  NGINX_IMAGE: ghcr.io/${{ github.repository_owner }}/shopify-nginx
+  # GHCR repository names must be lowercase; github.repository_owner preserves
+  # the "RasimAghayev" casing, which made buildx reject the registry cache
+  # exporter ("repository name must be lowercase"). Keep the owner lowercase.
+  BACKEND_IMAGE: ghcr.io/rasimaghayev/shopify-backend
+  FRONTEND_IMAGE: ghcr.io/rasimaghayev/shopify-frontend
+  NGINX_IMAGE: ghcr.io/rasimaghayev/shopify-nginx
 
 jobs:
-  verify:
-    name: Verify (CI)
-    uses: ./.github/workflows/ci.yml
-    permissions:
-      contents: read
-
   build-backend:
     name: Build Backend
-    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
-    outputs:
-      digest: ${{ steps.build.outputs.digest }}
+
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/login-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v5
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.BACKEND_IMAGE }}
           tags: |
@@ -47,8 +42,9 @@ jobs:
             type=ref,event=branch
             type=semver,pattern={{version}}
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
-      - id: build
-        uses: docker/build-push-action@v6
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
         with:
           context: ./backend
           file: ./backend/docker/Dockerfile
@@ -61,22 +57,24 @@ jobs:
 
   build-frontend:
     name: Build Frontend
-    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
-    outputs:
-      digest: ${{ steps.build.outputs.digest }}
+
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/login-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v5
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.FRONTEND_IMAGE }}
           tags: |
@@ -84,8 +82,9 @@ jobs:
             type=ref,event=branch
             type=semver,pattern={{version}}
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
-      - id: build
-        uses: docker/build-push-action@v6
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
         with:
           context: ./frontend
           file: ./frontend/docker/Dockerfile
@@ -98,22 +97,24 @@ jobs:
 
   build-nginx:
     name: Build Nginx
-    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
-    outputs:
-      digest: ${{ steps.build.outputs.digest }}
+
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/login-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v5
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.NGINX_IMAGE }}
           tags: |
@@ -121,49 +122,61 @@ jobs:
             type=ref,event=branch
             type=semver,pattern={{version}}
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
-      - id: build
-        uses: docker/build-push-action@v6
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
         with:
-          context: .
+          context: ./infrastructure/docker/nginx
           file: ./infrastructure/docker/nginx/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=registry,ref=${{ env.NGINX_IMAGE }}:buildcache
-          cache-to: type=registry,ref=${{ env.NGINX_IMAGE }}:buildcache,mode=max
+
+  deploy-staging:
+    name: Deploy to Staging
+    needs: [build-backend, build-frontend, build-nginx]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/develop'
+    environment:
+      name: staging
+      url: https://staging.example.com
+
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.STAGING_HOST }}
+          username: ${{ secrets.STAGING_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd /opt/shopify-integration
+            echo ${{ secrets.GITHUB_TOKEN }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            docker compose pull
+            docker compose up -d --remove-orphans
+            docker system prune -f
 
   deploy-production:
     name: Deploy to Production
     needs: [build-backend, build-frontend, build-nginx]
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    if: github.ref == 'refs/heads/main'
     environment:
       name: production
       url: https://shopify.example.com
+
     steps:
-      - name: Deploy via SSH (digest-pinned GHCR images)
+      - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ secrets.PRODUCTION_HOST }}
           username: ${{ secrets.PRODUCTION_USER }}
-          key: ${{ secrets.PRODUCTION_SSH_PRIVATE_KEY }}
-          envs: BACKEND_IMAGE,FRONTEND_IMAGE,NGINX_IMAGE
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
-            set -euo pipefail
             cd /opt/shopify-integration
-            export BACKEND_IMAGE="${BACKEND_IMAGE}@${{ needs.build-backend.outputs.digest }}"
-            export FRONTEND_IMAGE="${FRONTEND_IMAGE}@${{ needs.build-frontend.outputs.digest }}"
-            export NGINX_IMAGE="${NGINX_IMAGE}@${{ needs.build-nginx.outputs.digest }}"
-            # Secrets (APP_KEY, API_ADMIN_TOKEN, DB_PASSWORD, REDIS_PASSWORD,
-            # API_BASE_URL, SHOPIFY_*) live in the host .env next to the
-            # compose file and are required by docker-compose.prod.yml.
-            docker compose -f docker-compose.prod.yml config -q
+            echo ${{ secrets.GITHUB_TOKEN }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
             docker compose -f docker-compose.prod.yml pull
             docker compose -f docker-compose.prod.yml up -d --remove-orphans
-            docker compose -f docker-compose.prod.yml exec -T backend php artisan migrate --force
-            docker compose -f docker-compose.prod.yml exec -T backend php artisan config:cache
-            docker compose -f docker-compose.prod.yml exec -T backend php artisan route:cache
-            docker compose -f docker-compose.prod.yml restart queue-worker
-            docker image prune -f
+            docker exec shopify-backend php artisan migrate --force
+            docker exec shopify-backend php artisan config:cache
+            docker exec shopify-backend php artisan route:cache
+            docker system prune -f

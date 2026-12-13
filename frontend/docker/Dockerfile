@@ -22,6 +22,14 @@ RUN npm ci
 
 COPY . .
 
+# postinstall (nuxt prepare) ran during `npm ci` above, before the
+# application source was copied, so .nuxt types/tsconfig paths (~ aliases,
+# auto-imports) are stale. Regenerate them now that the source is present;
+# `npm run build` type-checks (typescript.typeCheck: true) and fails with
+# TS2307 on every "~/..." import otherwise. (Kept from the preview-proven
+# Dockerfile fix #182 during balanced->test->preview convergence.)
+RUN npx nuxt prepare
+
 RUN npm run build
 
 # Stage 3: Production (runs as the unprivileged `node` user)
