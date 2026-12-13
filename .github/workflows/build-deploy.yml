@@ -126,7 +126,12 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v7
         with:
-          context: ./infrastructure/docker/nginx
+          # Context must be the repository root: the nginx Dockerfile copies
+          # infrastructure/docker/nginx/nginx.conf AND backend/public
+          # (run 49169803202 failed with '"/backend/public": not found'
+          # when the context was ./infrastructure/docker/nginx).
+          # The root .dockerignore is written for this root context.
+          context: .
           file: ./infrastructure/docker/nginx/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
