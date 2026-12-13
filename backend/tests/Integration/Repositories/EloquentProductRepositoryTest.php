@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Repositories;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Src\Domain\Product\Entities\Product;
 use Src\Domain\Product\Entities\ProductVariant;
 use Src\Domain\Product\ValueObjects\Currency;
@@ -24,10 +25,10 @@ final class EloquentProductRepositoryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->repository = new EloquentProductRepository();
+        $this->repository = new EloquentProductRepository;
     }
 
-    /** @test */
+    #[Test]
     public function it_saves_new_product(): void
     {
         $product = Product::create(
@@ -50,7 +51,7 @@ final class EloquentProductRepositoryTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function it_updates_existing_product(): void
     {
         $product = Product::create(
@@ -70,7 +71,7 @@ final class EloquentProductRepositoryTest extends TestCase
         $this->assertEquals('Updated Title', $retrieved->title);
     }
 
-    /** @test */
+    #[Test]
     public function it_finds_by_sku(): void
     {
         ProductModel::factory()->create([
@@ -85,7 +86,7 @@ final class EloquentProductRepositoryTest extends TestCase
         $this->assertEquals('Found Product', $product->title);
     }
 
-    /** @test */
+    #[Test]
     public function it_finds_by_shopify_id(): void
     {
         ProductModel::factory()->create([
@@ -99,7 +100,7 @@ final class EloquentProductRepositoryTest extends TestCase
         $this->assertEquals('shopify_123', $product->shopifyId);
     }
 
-    /** @test */
+    #[Test]
     public function it_finds_by_id(): void
     {
         $model = ProductModel::factory()->create(['sku' => 'ID-FIND']);
@@ -110,7 +111,7 @@ final class EloquentProductRepositoryTest extends TestCase
         $this->assertEquals($model->id, $product->id);
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_null_for_nonexistent_product(): void
     {
         $product = $this->repository->findBySku(new Sku('NONEXISTENT'));
@@ -118,7 +119,7 @@ final class EloquentProductRepositoryTest extends TestCase
         $this->assertNull($product);
     }
 
-    /** @test */
+    #[Test]
     public function it_paginates_find_all(): void
     {
         ProductModel::factory()->count(25)->create();
@@ -133,7 +134,7 @@ final class EloquentProductRepositoryTest extends TestCase
         $this->assertEquals(10, $result['meta']['per_page']);
     }
 
-    /** @test */
+    #[Test]
     public function it_deletes_by_sku(): void
     {
         ProductModel::factory()->create(['sku' => 'DELETE-ME']);
@@ -143,7 +144,7 @@ final class EloquentProductRepositoryTest extends TestCase
         $this->assertDatabaseMissing('products', ['sku' => 'DELETE-ME']);
     }
 
-    /** @test */
+    #[Test]
     public function it_deletes_by_id(): void
     {
         $model = ProductModel::factory()->create(['sku' => 'DELETE-BY-ID']);
@@ -153,7 +154,7 @@ final class EloquentProductRepositoryTest extends TestCase
         $this->assertDatabaseMissing('products', ['id' => $model->id]);
     }
 
-    /** @test */
+    #[Test]
     public function it_checks_existence_by_sku(): void
     {
         ProductModel::factory()->create(['sku' => 'EXISTS-SKU']);
@@ -162,7 +163,7 @@ final class EloquentProductRepositoryTest extends TestCase
         $this->assertFalse($this->repository->existsBySku(new Sku('NOT-EXISTS')));
     }
 
-    /** @test */
+    #[Test]
     public function it_checks_existence_by_shopify_id(): void
     {
         ProductModel::factory()->create(['shopify_id' => 'shopify_exists']);
@@ -171,7 +172,7 @@ final class EloquentProductRepositoryTest extends TestCase
         $this->assertFalse($this->repository->existsByShopifyId('shopify_not_exists'));
     }
 
-    /** @test */
+    #[Test]
     public function it_counts_products(): void
     {
         ProductModel::factory()->count(5)->create();
@@ -181,7 +182,7 @@ final class EloquentProductRepositoryTest extends TestCase
         $this->assertEquals(5, $count);
     }
 
-    /** @test */
+    #[Test]
     public function it_saves_product_with_variants(): void
     {
         $product = Product::create(
@@ -203,7 +204,7 @@ final class EloquentProductRepositoryTest extends TestCase
         $this->assertEquals('MAIN-001-S', $saved->variants[0]->sku->value);
     }
 
-    /** @test */
+    #[Test]
     public function it_preserves_product_id_on_update(): void
     {
         $product = Product::create(

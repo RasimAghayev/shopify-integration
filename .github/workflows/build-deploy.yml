@@ -7,9 +7,12 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  BACKEND_IMAGE: ghcr.io/${{ github.repository_owner }}/shopify-backend
-  FRONTEND_IMAGE: ghcr.io/${{ github.repository_owner }}/shopify-frontend
-  NGINX_IMAGE: ghcr.io/${{ github.repository_owner }}/shopify-nginx
+  # GHCR repository names must be lowercase; github.repository_owner preserves
+  # the "RasimAghayev" casing, which made buildx reject the registry cache
+  # exporter ("repository name must be lowercase"). Keep the owner lowercase.
+  BACKEND_IMAGE: ghcr.io/rasimaghayev/shopify-backend
+  FRONTEND_IMAGE: ghcr.io/rasimaghayev/shopify-frontend
+  NGINX_IMAGE: ghcr.io/rasimaghayev/shopify-nginx
 
 jobs:
   build-backend:
@@ -31,7 +34,7 @@ jobs:
 
       - name: Extract metadata
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.BACKEND_IMAGE }}
           tags: |
@@ -41,7 +44,7 @@ jobs:
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
 
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./backend
           file: ./backend/docker/Dockerfile
@@ -71,7 +74,7 @@ jobs:
 
       - name: Extract metadata
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.FRONTEND_IMAGE }}
           tags: |
@@ -81,7 +84,7 @@ jobs:
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
 
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./frontend
           file: ./frontend/docker/Dockerfile
@@ -111,7 +114,7 @@ jobs:
 
       - name: Extract metadata
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.NGINX_IMAGE }}
           tags: |
@@ -121,7 +124,7 @@ jobs:
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
 
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./infrastructure/docker/nginx
           file: ./infrastructure/docker/nginx/Dockerfile

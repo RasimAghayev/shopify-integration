@@ -10,7 +10,9 @@ final readonly class Sku
 {
     private const int MAX_LENGTH = 50;
 
-    private const string VALID_PATTERN = '/^[A-Z0-9\-_]+$/';
+    // Shopify SKUs are free-form; allow dots and slashes commonly seen in real
+    // catalogs (e.g. "TEE.001", "WDG/42"). Spaces/symbols remain invalid.
+    private const string VALID_PATTERN = '/^[A-Z0-9\-_.\/]+$/';
 
     public string $value;
 

@@ -6,11 +6,12 @@ namespace Src\Presentation\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
+use Src\Domain\Product\Entities\Product;
 
 final class ProductCollection extends ResourceCollection
 {
     /**
-     * @param  array{data: array, total: int, page: int, per_page: int}  $resource
+     * @param  array{data: array<int, Product>, meta: array{total: int, page: int, per_page: int, last_page: int}}  $resource
      */
     public function __construct(array $resource)
     {
@@ -18,10 +19,10 @@ final class ProductCollection extends ResourceCollection
 
         $this->additional([
             'meta' => [
-                'total' => $resource['total'],
-                'page' => $resource['page'],
-                'perPage' => $resource['per_page'],
-                'lastPage' => (int) ceil($resource['total'] / $resource['per_page']),
+                'total' => $resource['meta']['total'],
+                'page' => $resource['meta']['page'],
+                'per_page' => max(1, $resource['meta']['per_page']),
+                'last_page' => $resource['meta']['last_page'],
             ],
         ]);
     }

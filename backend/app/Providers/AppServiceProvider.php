@@ -9,6 +9,7 @@ use Src\Application\Contracts\CacheInterface;
 use Src\Application\Contracts\EventDispatcherInterface;
 use Src\Application\Contracts\LoggerInterface;
 use Src\Application\Contracts\ShopifyClientInterface;
+use Src\Application\Services\CacheKeyGenerator;
 use Src\Domain\Product\Repositories\ProductRepositoryInterface;
 use Src\Infrastructure\Cache\RedisCache;
 use Src\Infrastructure\Events\LaravelEventDispatcher;
@@ -17,7 +18,6 @@ use Src\Infrastructure\External\Shopify\ShopifyClient;
 use Src\Infrastructure\Logger\LaravelLogger;
 use Src\Infrastructure\Mappers\ProductMapper;
 use Src\Infrastructure\Persistence\Repositories\EloquentProductRepository;
-use Src\Application\Services\CacheKeyGenerator;
 
 final class AppServiceProvider extends ServiceProvider
 {
@@ -42,13 +42,13 @@ final class AppServiceProvider extends ServiceProvider
 
             // Use real Shopify client
             return new ShopifyClient(
-                shopDomain: config('services.shopify.store_domain', ''),
-                accessToken: config('services.shopify.access_token', ''),
+                shopDomain: (string) (config('services.shopify.store_domain') ?? ''),
+                accessToken: (string) (config('services.shopify.access_token') ?? ''),
                 logger: $app->make(LoggerInterface::class),
-                apiVersion: config('services.shopify.api_version', '2026-01'),
-                clientId: config('services.shopify.api_key', ''),
-                clientSecret: config('services.shopify.api_secret', ''),
-                savedCatalog: config('services.shopify.saved_catalog', ''),
+                apiVersion: (string) (config('services.shopify.api_version') ?? '2026-01'),
+                clientId: (string) (config('services.shopify.api_key') ?? ''),
+                clientSecret: (string) (config('services.shopify.api_secret') ?? ''),
+                savedCatalog: (string) (config('services.shopify.saved_catalog') ?? ''),
             );
         });
     }

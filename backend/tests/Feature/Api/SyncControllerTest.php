@@ -6,6 +6,7 @@ namespace Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\Test;
 use Src\Application\Contracts\ShopifyClientInterface;
 use Src\Infrastructure\Persistence\Eloquent\ProductModel;
 use Tests\TestCase;
@@ -14,7 +15,7 @@ final class SyncControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @test */
+    #[Test]
     public function it_syncs_single_product_from_shopify(): void
     {
         $shopifyData = [
@@ -53,7 +54,7 @@ final class SyncControllerTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function it_validates_sync_request(): void
     {
         $response = $this->postJson('/api/v1/sync/product', []);
@@ -62,7 +63,7 @@ final class SyncControllerTest extends TestCase
             ->assertJsonValidationErrors(['shopify_id']);
     }
 
-    /** @test */
+    #[Test]
     public function it_handles_sync_failure_gracefully(): void
     {
         $this->mock(ShopifyClientInterface::class)
@@ -78,7 +79,7 @@ final class SyncControllerTest extends TestCase
             ->assertJsonStructure(['error', 'message']);
     }
 
-    /** @test */
+    #[Test]
     public function it_updates_existing_product_when_force_is_true(): void
     {
         ProductModel::factory()->create([
@@ -114,7 +115,7 @@ final class SyncControllerTest extends TestCase
             ->assertJsonPath('data.title', 'Updated Title');
     }
 
-    /** @test */
+    #[Test]
     public function it_queues_bulk_sync_jobs(): void
     {
         Queue::fake();
@@ -127,7 +128,7 @@ final class SyncControllerTest extends TestCase
             ->assertJsonStructure(['message', 'queued_count']);
     }
 
-    /** @test */
+    #[Test]
     public function it_executes_bulk_sync_immediately(): void
     {
         $this->mock(ShopifyClientInterface::class)

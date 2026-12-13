@@ -1,28 +1,49 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Database backup for Shopify Integration (PostgreSQL via docker compose).
+#
+# Env overrides:
+#   BACKUP_DIR     (default: ./backups relative to repo root)
+#   COMPOSE_FILE   (default: docker-compose.prod.yml at repo root)
+#   DB_USERNAME    (default: shopify)
+#   DB_DATABASE    (default: shopify_integration)
+#   RETENTION_DAYS (default: 7)
+set -euo pipefail
+umask 077
 
-# Database Backup Script for Shopify Integration
-# This script creates a compressed backup of the PostgreSQL database
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-set -e
+BACKUP_DIR="${BACKUP_DIR:-$REPO_ROOT/backups}"
+COMPOSE_FILE="${COMPOSE_FILE:-$REPO_ROOT/docker-compose.prod.yml}"
+DB_USERNAME="${DB_USERNAME:-shopify}"
+DB_DATABASE="${DB_DATABASE:-shopify_integration}"
+RETENTION_DAYS="${RETENTION_DAYS:-7}"
+DATE="$(date +%Y%m%d_%H%M%S)"
+FINAL_FILE="$BACKUP_DIR/db_${DATE}.sql.gz"
+TMP_FILE="$BACKUP_DIR/.db_${DATE}.sql.tmp"
 
-BACKUP_DIR="/var/backups/shopify"
-DATE=$(date +%Y%m%d_%H%M%S)
-COMPOSE_FILE="/var/www/shopify-integration/docker-compose.prod.yml"
+cleanup() {
+    rm -f "$TMP_FILE"
+}
+trap cleanup EXIT
 
-# Create backup directory if it doesn't exist
 mkdir -p "$BACKUP_DIR"
-
 echo "Starting database backup at $(date)"
 
-# Create the backup
-docker-compose -f "$COMPOSE_FILE" exec -T postgres \
-    pg_dump -U shopify shopify_integration > "$BACKUP_DIR/db_$DATE.sql"
+docker compose -f "$COMPOSE_FILE" exec -T postgres \
+    pg_dump -U "$DB_USERNAME" -d "$DB_DATABASE" > "$TMP_FILE"
 
-# Compress the backup
-gzip "$BACKUP_DIR/db_$DATE.sql"
+gzip -c "$TMP_FILE" > "$FINAL_FILE.tmp"
+mv "$FINAL_FILE.tmp" "$FINAL_FILE"
 
-# Remove backups older than 7 days
-find "$BACKUP_DIR" -name "*.gz" -mtime +7 -delete
+# Verify integrity before declaring success.
+gzip -t "$FINAL_FILE"
+(cd "$BACKUP_DIR" && sha256sum "$(basename "$FINAL_FILE")" > "$(basename "$FINAL_FILE").sha256")
 
-echo "Backup completed: db_$DATE.sql.gz"
-echo "Backup size: $(du -h "$BACKUP_DIR/db_$DATE.sql.gz" | cut -f1)"
+# Remove backups older than the retention window.
+find "$BACKUP_DIR" -name 'db_*.sql.gz' -mtime "+$RETENTION_DAYS" -delete
+find "$BACKUP_DIR" -name 'db_*.sql.gz.sha256' -mtime "+$RETENTION_DAYS" -delete
+
+echo "Backup completed: $FINAL_FILE"
+echo "Checksum: $FINAL_FILE.sha256"
+du -h "$FINAL_FILE" | cut -f1

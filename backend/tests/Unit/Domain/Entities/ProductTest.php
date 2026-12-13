@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Entities;
 
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Src\Domain\Product\Entities\Product;
 use Src\Domain\Product\Entities\ProductVariant;
@@ -15,7 +16,7 @@ use Src\Domain\Product\ValueObjects\Sku;
 
 final class ProductTest extends TestCase
 {
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_creates_product_with_required_fields(): void
     {
         $product = Product::create(
@@ -30,7 +31,7 @@ final class ProductTest extends TestCase
         $this->assertEquals(ProductStatus::DRAFT, $product->status);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_creates_product_with_all_fields(): void
     {
         $product = Product::create(
@@ -49,7 +50,7 @@ final class ProductTest extends TestCase
         $this->assertEquals(100, $product->inventoryQuantity);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_creates_product_from_shopify_data(): void
     {
         $shopifyData = [
@@ -76,7 +77,7 @@ final class ProductTest extends TestCase
         $this->assertEquals(1999, $product->price->amount);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_throws_exception_for_missing_variants(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -89,7 +90,7 @@ final class ProductTest extends TestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_throws_exception_for_missing_sku(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -103,7 +104,7 @@ final class ProductTest extends TestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_updates_title(): void
     {
         $product = Product::create(
@@ -118,7 +119,7 @@ final class ProductTest extends TestCase
         $this->assertEquals('Original Title', $product->title);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_updates_price(): void
     {
         $product = Product::create(
@@ -133,7 +134,7 @@ final class ProductTest extends TestCase
         $this->assertEquals(1999, $product->price->amount);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_updates_status(): void
     {
         $product = Product::create(
@@ -148,7 +149,7 @@ final class ProductTest extends TestCase
         $this->assertEquals(ProductStatus::DRAFT, $product->status);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_updates_inventory(): void
     {
         $product = Product::create(
@@ -164,7 +165,7 @@ final class ProductTest extends TestCase
         $this->assertEquals(100, $product->inventoryQuantity);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_throws_exception_for_negative_inventory(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -178,7 +179,7 @@ final class ProductTest extends TestCase
         );
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_checks_if_in_stock(): void
     {
         $inStock = Product::create(
@@ -199,7 +200,7 @@ final class ProductTest extends TestCase
         $this->assertFalse($outOfStock->isInStock());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_checks_if_active(): void
     {
         $active = Product::create(
@@ -220,7 +221,7 @@ final class ProductTest extends TestCase
         $this->assertFalse($draft->isActive());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_adds_variant(): void
     {
         $product = Product::create(
@@ -241,7 +242,7 @@ final class ProductTest extends TestCase
         $this->assertCount(0, $product->variants);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_has_timestamps(): void
     {
         $product = Product::create(

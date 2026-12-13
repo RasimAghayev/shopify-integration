@@ -108,7 +108,7 @@ Presentation → Application → Domain ←←←←←← Infrastructure
 
 ```
 shopify-integration/
-├── backend/                        # Laravel 12 API
+├── backend/                        # Laravel 13 API (PHP 8.4+/8.5 Docker)
 │   ├── src/
 │   │   ├── Domain/                 # Business Logic Core
 │   │   │   └── Product/
@@ -145,7 +145,7 @@ shopify-integration/
 │   ├── phpunit.xml                 # PHPUnit configuration
 │   └── pint.json                   # Laravel Pint (code style)
 │
-├── frontend/                       # Nuxt 3 + Vue 3 App
+├── frontend/                       # Nuxt 4 + Vue 3 App
 │   ├── src/
 │   │   ├── components/             # Reusable Vue components
 │   │   │   ├── products/           # Product-related components

@@ -20,7 +20,7 @@ final class UpdateInventoryRequest extends FormRequest
     {
         return [
             'sku' => ['required', 'string', 'max:50'],
-            'quantity' => ['required', 'integer', 'min:0'],
+            'quantity' => ['required', 'integer', 'min:0', 'max:2147483647'],
             'reason' => ['nullable', 'string', 'max:255'],
         ];
     }

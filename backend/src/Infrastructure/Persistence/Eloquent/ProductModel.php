@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -20,12 +21,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $status
  * @property int $inventory_quantity
  * @property string|null $shopify_id
- * @property \Illuminate\Support\Carbon $created_at
- * @property \Illuminate\Support\Carbon $updated_at
- * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property Carbon $created_at
+ * @property Carbon $updated_at
+ * @property Carbon|null $deleted_at
  */
 final class ProductModel extends Model
 {
+    /** @use HasFactory<ProductModelFactory> */
     use HasFactory, SoftDeletes;
 
     protected $table = 'products';
@@ -53,7 +55,7 @@ final class ProductModel extends Model
     ];
 
     /**
-     * @return HasMany<ProductVariantModel>
+     * @return HasMany<ProductVariantModel, $this>
      */
     public function variants(): HasMany
     {

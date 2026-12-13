@@ -124,7 +124,7 @@ describe('useProductStore', () => {
 
       it('returns total from pagination', () => {
         const store = useProductStore()
-        store.pagination = { total: 100, page: 1, perPage: 10, lastPage: 10 }
+        store.pagination = { total: 100, page: 1, per_page: 10, last_page: 10 }
         expect(store.totalProducts).toBe(100)
       })
     })

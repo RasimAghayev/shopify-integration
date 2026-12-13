@@ -1,5 +1,5 @@
 import { useProductStore } from '~/stores/product'
-import type { Product, ProductFilters } from '~/types/product'
+import type { ProductFilters } from '~/types/product'
 
 export function useProducts() {
   const store = useProductStore()
@@ -16,10 +16,6 @@ export function useProducts() {
 
   async function fetchProduct(sku: string) {
     await store.fetchProduct(sku)
-  }
-
-  async function syncProduct(shopifyId: string): Promise<Product> {
-    return store.syncProduct(shopifyId)
   }
 
   async function deleteProduct(sku: string) {
@@ -46,7 +42,6 @@ export function useProducts() {
     currentProduct,
     fetchProducts,
     fetchProduct,
-    syncProduct,
     deleteProduct,
     setFilters,
     clearFilters,

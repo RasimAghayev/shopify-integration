@@ -7,7 +7,7 @@ namespace Src\Application\UseCases\Product\BulkImportProducts;
 final readonly class BulkImportResult
 {
     /**
-     * @param  array<array{shopifyId: string, error: string}>  $errors
+     * @param  array<array{shopify_id: string, error: string}>  $errors
      */
     public function __construct(
         public int $successCount,
@@ -42,11 +42,12 @@ final readonly class BulkImportResult
     public function toArray(): array
     {
         return [
-            'successCount' => $this->successCount,
-            'failedCount' => $this->failedCount,
-            'skippedCount' => $this->skippedCount,
-            'totalProcessed' => $this->totalProcessed(),
-            'successRate' => round($this->successRate(), 2),
+            'success_count' => $this->successCount,
+            'failed_count' => $this->failedCount,
+            'skipped_count' => $this->skippedCount,
+            'total' => $this->totalProcessed(),
+            'total_processed' => $this->totalProcessed(),
+            'success_rate' => round($this->successRate(), 2),
             'errors' => $this->errors,
         ];
     }

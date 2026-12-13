@@ -6,12 +6,15 @@ namespace Src\Application\Services;
 
 final readonly class CacheKeyGenerator
 {
-    private const string PRODUCTS_LIST_PREFIX = 'products_json';
-    private const string PRODUCT_SKU_PREFIX = 'product.sku';
-    private const string PRODUCT_ID_PREFIX = 'product.id';
-    private const string PRODUCT_SHOPIFY_PREFIX = 'product.shopify';
-
     public const string PRODUCTS_TAG = 'products';
+
+    private const string PRODUCTS_LIST_PREFIX = 'products_json';
+
+    private const string PRODUCT_SKU_PREFIX = 'product.sku';
+
+    private const string PRODUCT_ID_PREFIX = 'product.id';
+
+    private const string PRODUCT_SHOPIFY_PREFIX = 'product.shopify';
 
     public function productsListKey(int $page, int $perPage): string
     {

@@ -6,8 +6,8 @@ export interface ApiResponse<T> {
 export interface PaginationMeta {
   total: number
   page: number
-  perPage: number
-  lastPage: number
+  per_page: number
+  last_page: number
 }
 
 export interface ApiError {
@@ -27,17 +27,13 @@ export interface BulkSyncRequest {
 }
 
 export interface BulkSyncResult {
-  successCount: number
-  failedCount: number
-  skippedCount: number
-  totalProcessed: number
-  successRate: number
-  errors: SyncError[]
-}
-
-export interface SyncError {
-  shopifyId: string
-  error: string
+  success_count: number
+  failed_count: number
+  skipped_count: number
+  total: number
+  total_processed: number
+  success_rate: number
+  errors: Array<{ shopify_id: string, error: string }>
 }
 
 export interface UpdateInventoryRequest {

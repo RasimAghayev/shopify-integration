@@ -1,60 +1,76 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Database restore for Shopify Integration (PostgreSQL via docker compose).
+#
+# Safety: creates a pre-restore backup, verifies the gzip + checksum,
+# requires typed confirmation ("yes") unless CONFIRM_RESTORE=yes, and
+# restores in a single transaction with ON_ERROR_STOP.
+#
+# Env overrides:
+#   COMPOSE_FILE   (default: docker-compose.prod.yml at repo root)
+#   DB_USERNAME    (default: shopify)
+#   DB_DATABASE    (default: shopify_integration)
+#   BACKUP_DIR     (default: ./backups relative to repo root)
+set -euo pipefail
 
-# Database Restore Script for Shopify Integration
-# This script restores a PostgreSQL database from a backup file
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-set -e
+COMPOSE_FILE="${COMPOSE_FILE:-$REPO_ROOT/docker-compose.prod.yml}"
+DB_USERNAME="${DB_USERNAME:-shopify}"
+DB_DATABASE="${DB_DATABASE:-shopify_integration}"
+BACKUP_DIR="${BACKUP_DIR:-$REPO_ROOT/backups}"
 
-COMPOSE_FILE="/var/www/shopify-integration/docker-compose.prod.yml"
-
-if [ -z "$1" ]; then
-    echo "Usage: $0 <backup_file.sql.gz>"
-    echo "Example: $0 /var/backups/shopify/db_20240101_120000.sql.gz"
+if [ "$#" -ne 1 ]; then
+    echo "Usage: $0 <backup_file.sql.gz>" >&2
+    echo "Example: $0 $BACKUP_DIR/db_20240101_120000.sql.gz" >&2
     exit 1
 fi
 
 BACKUP_FILE="$1"
+[ -f "$BACKUP_FILE" ] || { echo "Error: backup file not found: $BACKUP_FILE" >&2; exit 1; }
 
-if [ ! -f "$BACKUP_FILE" ]; then
-    echo "Error: Backup file not found: $BACKUP_FILE"
-    exit 1
+echo "WARNING: this will overwrite database '$DB_DATABASE'!"
+if [ "${CONFIRM_RESTORE:-}" != "yes" ]; then
+    read -r -p "Type 'yes' to continue: " CONFIRM
+    [ "$CONFIRM" = "yes" ] || { echo "Restore cancelled."; exit 0; }
 fi
 
-echo "WARNING: This will overwrite the current database!"
-read -p "Are you sure you want to continue? (yes/no): " CONFIRM
+case "$BACKUP_FILE" in
+    *.sql.gz)
+        gzip -t "$BACKUP_FILE" || { echo "Error: corrupt gzip file" >&2; exit 1; }
+        if [ -f "$BACKUP_FILE.sha256" ]; then
+            (cd "$(dirname "$BACKUP_FILE")" && sha256sum -c "$(basename "$BACKUP_FILE").sha256")
+        fi
+        ;;
+esac
 
-if [ "$CONFIRM" != "yes" ]; then
-    echo "Restore cancelled."
-    exit 0
-fi
+echo "Creating pre-restore backup..."
+BACKUP_DIR="$BACKUP_DIR" COMPOSE_FILE="$COMPOSE_FILE" DB_USERNAME="$DB_USERNAME" DB_DATABASE="$DB_DATABASE" \
+    "$SCRIPT_DIR/backup-database.sh"
 
-echo "Starting database restore at $(date)"
+TMP_FILE=""
+cleanup() { [ -n "$TMP_FILE" ] && rm -f "$TMP_FILE"; }
+trap cleanup EXIT
 
-# Decompress if necessary
 if [[ "$BACKUP_FILE" == *.gz ]]; then
-    echo "Decompressing backup file..."
-    TEMP_FILE=$(mktemp)
-    gunzip -c "$BACKUP_FILE" > "$TEMP_FILE"
-    SQL_FILE="$TEMP_FILE"
+    TMP_FILE="$(mktemp)"
+    gunzip -c "$BACKUP_FILE" > "$TMP_FILE"
+    SQL_FILE="$TMP_FILE"
 else
     SQL_FILE="$BACKUP_FILE"
 fi
 
-# Drop and recreate database
-echo "Recreating database..."
-docker-compose -f "$COMPOSE_FILE" exec -T postgres \
-    psql -U shopify -d postgres -c "DROP DATABASE IF EXISTS shopify_integration;"
-docker-compose -f "$COMPOSE_FILE" exec -T postgres \
-    psql -U shopify -d postgres -c "CREATE DATABASE shopify_integration;"
+echo "Dropping and recreating database '$DB_DATABASE'..."
+# Terminate lingering connections, then DROP ... WITH (FORCE) (PG 13+).
+docker compose -f "$COMPOSE_FILE" exec -T postgres \
+    psql -U "$DB_USERNAME" -d postgres -v ON_ERROR_STOP=1 \
+    -c "DROP DATABASE IF EXISTS \"$DB_DATABASE\" WITH (FORCE);"
+docker compose -f "$COMPOSE_FILE" exec -T postgres \
+    psql -U "$DB_USERNAME" -d postgres -v ON_ERROR_STOP=1 \
+    -c "CREATE DATABASE \"$DB_DATABASE\";"
 
-# Restore the backup
 echo "Restoring data..."
-docker-compose -f "$COMPOSE_FILE" exec -T postgres \
-    psql -U shopify -d shopify_integration < "$SQL_FILE"
-
-# Clean up temp file if created
-if [ -n "$TEMP_FILE" ]; then
-    rm -f "$TEMP_FILE"
-fi
+docker compose -f "$COMPOSE_FILE" exec -T postgres \
+    psql -U "$DB_USERNAME" -d "$DB_DATABASE" -v ON_ERROR_STOP=1 --single-transaction < "$SQL_FILE"
 
 echo "Database restore completed at $(date)"
