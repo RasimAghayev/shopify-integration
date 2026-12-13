@@ -7,9 +7,12 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  BACKEND_IMAGE: ghcr.io/${{ github.repository_owner }}/shopify-backend
-  FRONTEND_IMAGE: ghcr.io/${{ github.repository_owner }}/shopify-frontend
-  NGINX_IMAGE: ghcr.io/${{ github.repository_owner }}/shopify-nginx
+  # GHCR repository names must be lowercase; github.repository_owner preserves
+  # the "RasimAghayev" casing, which made buildx reject the registry cache
+  # exporter ("repository name must be lowercase"). Keep the owner lowercase.
+  BACKEND_IMAGE: ghcr.io/rasimaghayev/shopify-backend
+  FRONTEND_IMAGE: ghcr.io/rasimaghayev/shopify-frontend
+  NGINX_IMAGE: ghcr.io/rasimaghayev/shopify-nginx
 
 jobs:
   build-backend:
