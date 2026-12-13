@@ -58,3 +58,20 @@ Thumbs.db
 # Docker volumes (not needed in repo)
 postgres-data
 redis-data
+.docker/
+
+# Database backups / dumps (never commit data)
+*.sql
+*.sql.gz
+*.sql.sha256
+*.dump
+/backups/
+
+# Keys / credentials
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+credentials*.json
+*.p12
+*.pfx

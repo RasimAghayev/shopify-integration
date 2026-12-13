@@ -52,25 +52,42 @@ final readonly class ProductVariant
     /**
      * @param  array<string, mixed>  $data
      */
-    public static function fromShopifyData(array $data): self
+    public static function fromShopifyData(array $data, ?Currency $currency = null): self
     {
         $sku = $data['sku'] ?? null;
         if (empty($sku)) {
             throw new InvalidArgumentException('Variant SKU is required');
         }
 
+        $currency ??= Currency::tryFromString((string) ($data['currency'] ?? 'USD')) ?? Currency::USD;
+
         $price = isset($data['price'])
-            ? Price::fromDecimal((float) $data['price'], Currency::USD)
-            : Price::zero(Currency::USD);
+            ? Price::fromDecimal((float) $data['price'], $currency)
+            : Price::zero($currency);
 
         return new self(
             sku: new Sku($sku),
             price: $price,
-            inventoryQuantity: (int) ($data['inventory_quantity'] ?? 0),
+            inventoryQuantity: max(0, (int) ($data['inventory_quantity'] ?? 0)),
             shopifyVariantId: isset($data['id']) ? (string) $data['id'] : null,
             weight: isset($data['weight']) ? (float) $data['weight'] : null,
             weightUnit: $data['weight_unit'] ?? null,
         );
+    }
+
+    public function withPrice(Price $price): self
+    {
+        return $this->with(['price' => $price]);
+    }
+
+    public function withInventoryQuantity(int $quantity): self
+    {
+        return $this->with(['inventoryQuantity' => $quantity]);
+    }
+
+    public function isInStock(): bool
+    {
+        return $this->inventoryQuantity > 0;
     }
 
     /**
@@ -94,20 +111,5 @@ final readonly class ProductVariant
             weight: $changes['weight'] ?? $this->weight,
             weightUnit: $changes['weightUnit'] ?? $this->weightUnit,
         );
-    }
-
-    public function withPrice(Price $price): self
-    {
-        return $this->with(['price' => $price]);
-    }
-
-    public function withInventoryQuantity(int $quantity): self
-    {
-        return $this->with(['inventoryQuantity' => $quantity]);
-    }
-
-    public function isInStock(): bool
-    {
-        return $this->inventoryQuantity > 0;
     }
 }

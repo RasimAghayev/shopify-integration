@@ -1,0 +1,26 @@
+# Build context: repository root (used only by the nginx image, which needs
+# both infrastructure/docker/nginx/nginx.conf and backend/public).
+# Backend/frontend images use their own subdirectory contexts.
+.git
+**/node_modules
+**/.nuxt
+**/.output
+**/vendor
+backend/storage/logs/*
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/bootstrap/cache/*
+*.log
+.env
+.env.*
+!.env.example
+!.env.prod.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+!frontend/.env.prod.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+!backend/.env.prod.example

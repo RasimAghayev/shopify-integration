@@ -9,7 +9,13 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost/api'
+      // No localhost fallback: fail fast (see utils/api.ts) when unset.
+      // Set NUXT_PUBLIC_API_BASE in the environment (see .env.example).
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || '',
+      // Bearer token for the admin API (NUXT_PUBLIC_API_TOKEN). This is a
+      // public runtime value by design for this internal admin UI; keep the
+      // deployment internal and rotate the token via the backend env.
+      apiToken: process.env.NUXT_PUBLIC_API_TOKEN || ''
     }
   },
 

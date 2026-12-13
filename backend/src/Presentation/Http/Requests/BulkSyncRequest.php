@@ -19,8 +19,8 @@ final class BulkSyncRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'shopify_ids' => ['required', 'array', 'min:1', 'max:100'],
-            'shopify_ids.*' => ['required', 'string', 'max:50'],
+            'shopify_ids' => ['required', 'array', 'min:1', 'max:100', 'distinct'],
+            'shopify_ids.*' => ['required', 'string', 'max:50', 'regex:/^\d+$/'],
             'skip_duplicates' => ['boolean'],
         ];
     }

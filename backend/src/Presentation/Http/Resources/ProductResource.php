@@ -41,6 +41,7 @@ final class ProductResource extends JsonResource
                 'price' => [
                     'amount' => $v->price->amount,
                     'formatted' => $v->price->format(),
+                    'currency' => $v->price->currency->value,
                 ],
                 'inventory' => $v->inventoryQuantity,
             ], $product->variants),

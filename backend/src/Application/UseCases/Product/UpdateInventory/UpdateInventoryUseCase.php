@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Src\Application\UseCases\Product\UpdateInventory;
 
+use Src\Application\Contracts\CacheInterface;
 use Src\Application\Contracts\EventDispatcherInterface;
 use Src\Application\Contracts\LoggerInterface;
+use Src\Application\Services\CacheKeyGenerator;
 use Src\Domain\Product\Events\InventoryUpdated;
 use Src\Domain\Product\Exceptions\ProductNotFoundException;
 use Src\Domain\Product\Repositories\ProductRepositoryInterface;
@@ -17,6 +19,8 @@ final readonly class UpdateInventoryUseCase
         private ProductRepositoryInterface $productRepository,
         private EventDispatcherInterface $eventDispatcher,
         private LoggerInterface $logger,
+        private ?CacheInterface $cache = null,
+        private ?CacheKeyGenerator $cacheKeyGenerator = null,
     ) {}
 
     public function execute(UpdateInventoryDTO $dto): void
@@ -40,6 +44,27 @@ final readonly class UpdateInventoryUseCase
         $updatedProduct = $product->withInventoryQuantity($dto->quantity);
 
         $this->productRepository->save($updatedProduct);
+
+        // Invalidate cached reads (list + detail) — best-effort, after save.
+        try {
+            if ($this->cache !== null && $this->cacheKeyGenerator !== null) {
+                $this->cache->flushTags([$this->cacheKeyGenerator->getProductsTag()]);
+                $this->cache->forget($this->cacheKeyGenerator->productBySkuKey($sku->value));
+
+                if ($updatedProduct->shopifyId !== null) {
+                    $this->cache->forget($this->cacheKeyGenerator->productByShopifyIdKey($updatedProduct->shopifyId));
+                }
+
+                if ($updatedProduct->id !== null) {
+                    $this->cache->forget($this->cacheKeyGenerator->productByIdKey($updatedProduct->id));
+                }
+            }
+        } catch (\Throwable $cacheError) {
+            $this->logger->error('Inventory cache invalidation failed', [
+                'sku' => $sku->value,
+                'error' => $cacheError->getMessage(),
+            ]);
+        }
 
         $this->eventDispatcher->dispatch(new InventoryUpdated(
             sku: $sku,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Src\Domain\Product\Repositories;
 
 use Src\Domain\Product\Entities\Product;
+use Src\Domain\Product\Exceptions\ProductNotFoundException;
 use Src\Domain\Product\ValueObjects\Sku;
 
 interface ProductRepositoryInterface
@@ -32,12 +33,14 @@ interface ProductRepositoryInterface
     /**
      * Get all products with pagination
      *
-     * @return array{data: array<Product>, total: int, page: int, per_page: int}
+     * @return array{data: array<Product>, meta: array{total: int, page: int, per_page: int, last_page: int}}
      */
     public function findAll(int $page = 1, int $perPage = 10): array;
 
     /**
-     * Delete product by SKU
+     * Hard-delete product by SKU.
+     *
+     * @throws ProductNotFoundException when no product has this SKU
      */
     public function delete(Sku $sku): void;
 

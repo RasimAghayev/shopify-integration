@@ -56,7 +56,10 @@ final readonly class GetProductDetailsUseCase
     private function getCacheKey(GetProductDTO $dto): string
     {
         if ($dto->sku !== null) {
-            return $this->cacheKeyGenerator->productBySkuKey($dto->sku);
+            // Normalize through the value object so 'abc' and 'ABC' share one
+            // cache entry, and invalid SKUs fail fast with a domain exception
+            // (rendered as 422) instead of reaching the repository.
+            return $this->cacheKeyGenerator->productBySkuKey(new Sku($dto->sku)->value);
         }
 
         if ($dto->id !== null) {

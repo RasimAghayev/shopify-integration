@@ -10,7 +10,7 @@ use Src\Infrastructure\Persistence\Eloquent\ProductModel;
 /**
  * @extends Factory<ProductModel>
  */
-class ProductModelFactory extends Factory
+final class ProductModelFactory extends Factory
 {
     protected $model = ProductModel::class;
 

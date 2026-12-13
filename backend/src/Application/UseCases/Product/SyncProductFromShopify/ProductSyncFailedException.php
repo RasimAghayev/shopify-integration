@@ -19,10 +19,29 @@ final class ProductSyncFailedException extends RuntimeException
 
     public static function fromShopifyError(string $shopifyId, Throwable $exception): self
     {
+        // Generic message for callers: upstream bodies/statuses are kept in
+        // the chained previous exception (logged server-side), not leaked.
         return new self(
-            message: "Failed to sync product from Shopify: {$exception->getMessage()}",
+            message: 'Failed to sync product from Shopify',
             shopifyId: $shopifyId,
             previous: $exception,
         );
+    }
+
+    /**
+     * HTTP status to surface for this failure, derived from the upstream
+     * exception code (e.g. ShopifyApiException carries the Shopify status).
+     */
+    public function statusCode(): int
+    {
+        $code = (int) $this->getPrevious()?->getCode();
+
+        return match (true) {
+            $code === 404 => 404,
+            $code === 429 => 429,
+            $code === 401, $code === 403 => 502,
+            $code >= 500 => 502,
+            default => 400,
+        };
     }
 }

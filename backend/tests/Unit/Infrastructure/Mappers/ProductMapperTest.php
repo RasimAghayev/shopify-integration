@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Infrastructure\Mappers;
 
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Src\Domain\Product\Entities\Product;
 use Src\Domain\Product\Entities\ProductVariant;
@@ -20,10 +21,10 @@ final class ProductMapperTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->mapper = new ProductMapper();
+        $this->mapper = new ProductMapper;
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_converts_product_to_array(): void
     {
         $product = Product::create(
@@ -48,7 +49,7 @@ final class ProductMapperTest extends TestCase
         $this->assertEquals(100, $array['inventory_quantity']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_converts_variant_to_array(): void
     {
         $variant = ProductVariant::create(
@@ -71,7 +72,7 @@ final class ProductMapperTest extends TestCase
         $this->assertEquals('kg', $array['weight_unit']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_converts_product_to_persistence_array(): void
     {
         $product = Product::create(
@@ -97,7 +98,7 @@ final class ProductMapperTest extends TestCase
         $this->assertArrayNotHasKey('sku', $array);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_null_optional_fields(): void
     {
         $product = Product::create(
@@ -112,7 +113,7 @@ final class ProductMapperTest extends TestCase
         $this->assertNull($array['shopify_id']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_includes_variants_in_product_array(): void
     {
         $product = Product::create(
@@ -134,7 +135,7 @@ final class ProductMapperTest extends TestCase
         $this->assertEquals('TEST-001-S', $array['variants'][0]['sku']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_formats_dates_correctly(): void
     {
         $product = Product::create(
@@ -147,11 +148,11 @@ final class ProductMapperTest extends TestCase
 
         $this->assertMatchesRegularExpression(
             '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/',
-            $array['created_at']
+            $array['created_at'],
         );
         $this->assertMatchesRegularExpression(
             '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/',
-            $array['updated_at']
+            $array['updated_at'],
         );
     }
 }
