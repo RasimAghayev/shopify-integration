@@ -43,8 +43,11 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
 # pecl/PEAR is no longer bundled in the php:8.6 images ("pecl: not found"),
 # so fetch the extension tarball from pecl.php.net and build it directly.
 # (The unversioned redis.tgz URL returns 404; pin a version instead.
-# redis 6.3.0 declares php >=7.4.0 with no upper bound, so it supports 8.6.)
-RUN curl -fsSL https://pecl.php.net/get/redis-6.3.0.tgz -o /tmp/redis.tgz \
+# redis 6.3.0 fails to compile on PHP 8.6 — removed APIs such as
+# XtOffsetOf/ZEND_WRONG_PARAM_COUNT — despite declaring no PHP upper
+# bound. 6.4.0RC3 explicitly adds PHP 8.6 compatibility fixes, so it is
+# pinned here until 6.4.0 stable ships.)
+RUN curl -fsSL https://pecl.php.net/get/redis-6.4.0RC3.tgz -o /tmp/redis.tgz \
     && mkdir -p /usr/src/php/ext/redis \
     && tar -xzf /tmp/redis.tgz -C /usr/src/php/ext/redis --strip-components=1 \
     && docker-php-ext-install redis \
