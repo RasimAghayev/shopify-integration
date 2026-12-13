@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Src\Infrastructure\Persistence\Eloquent\ProductModel;
 use Tests\TestCase;
 
@@ -12,7 +13,7 @@ final class ProductControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @test */
+    #[Test]
     public function it_lists_products_with_pagination(): void
     {
         ProductModel::factory()->count(15)->create();
@@ -29,7 +30,7 @@ final class ProductControllerTest extends TestCase
             ->assertJsonCount(10, 'data');
     }
 
-    /** @test */
+    #[Test]
     public function it_lists_products_second_page(): void
     {
         ProductModel::factory()->count(15)->create();
@@ -40,7 +41,7 @@ final class ProductControllerTest extends TestCase
             ->assertJsonCount(5, 'data');
     }
 
-    /** @test */
+    #[Test]
     public function it_retrieves_single_product_by_sku(): void
     {
         $product = ProductModel::factory()->create([
@@ -55,7 +56,7 @@ final class ProductControllerTest extends TestCase
             ->assertJsonPath('data.title', 'Test Product');
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_404_for_nonexistent_product(): void
     {
         $response = $this->getJson('/api/v1/products/NONEXISTENT-SKU');
@@ -64,7 +65,7 @@ final class ProductControllerTest extends TestCase
             ->assertJsonStructure(['error', 'message']);
     }
 
-    /** @test */
+    #[Test]
     public function it_deletes_product(): void
     {
         ProductModel::factory()->create(['sku' => 'DELETE-ME']);
@@ -77,7 +78,7 @@ final class ProductControllerTest extends TestCase
         $this->assertDatabaseMissing('products', ['sku' => 'DELETE-ME']);
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_404_when_deleting_nonexistent_product(): void
     {
         $response = $this->deleteJson('/api/v1/products/NONEXISTENT');
@@ -85,7 +86,7 @@ final class ProductControllerTest extends TestCase
         $response->assertNotFound();
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_products_with_correct_price_structure(): void
     {
         ProductModel::factory()->create([
@@ -106,7 +107,7 @@ final class ProductControllerTest extends TestCase
             ->assertJsonPath('data.price.currency', 'USD');
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_empty_list_when_no_products(): void
     {
         $response = $this->getJson('/api/v1/products');
