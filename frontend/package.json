@@ -37,6 +37,12 @@
     "tar": "^8.1.8",
     "readdir-glob": {
       "minimatch": "^11.0.13"
+    },
+    "js-beautify": {
+      "glob": "^14.0.9"
+    },
+    "editorconfig": {
+      "minimatch": "^11.0.13"
     }
   }
 }
