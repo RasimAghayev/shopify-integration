@@ -50,10 +50,12 @@ Restore: `infrastructure/scripts/restore-database.sh <file.sql.gz>` — verifies
 
 ## PostgreSQL major upgrade (16 → 19)
 
-Prod compose stays on `postgres:16-alpine` until this runbook has been rehearsed
-end-to-end (CI rehearsal workflow `.github/workflows/pg-upgrade-rehearsal.yml`,
-manual dispatch). CI services already run `postgres:19-alpine`, so migrations and
-the test suite are continuously proven on 19 — what remains is the **data path**.
+**Status: rehearsed and executed.** Rehearsal run
+<https://github.com/RasimAghayev/shopify-integration/actions/runs/49417505227>
+passed end-to-end (migrate + probe rows on PG16 → dump/restore → migrate +
+row-count compare + Unit tests on PG19); compose images were then bumped to
+`postgres:19-alpine`. CI services run `postgres:19-alpine`, so migrations and
+the test suite are continuously proven on 19.
 
 Chosen path: **dump/restore** (`pg_dump -Fc` → `pg_restore`), not `pg_upgrade`
 (no in-place binary upgrade with Docker volumes; dump/restore is slower but
