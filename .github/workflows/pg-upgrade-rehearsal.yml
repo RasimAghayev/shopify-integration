@@ -1,0 +1,132 @@
+name: PG Upgrade Rehearsal
+
+# Manual-only rehearsal for the PostgreSQL 16 -> 19 production upgrade
+# (see docs/OPERATIONS.md "PostgreSQL major upgrade"). Dispatch from the
+# branch carrying the image bump; attach the green run to the PR.
+# Flow: migrate + probe data on PG16 -> pg_dump/pg_restore -> migrate,
+# row-count compare, and Unit tests on PG19.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rehearsal:
+    name: PG16 to PG19 dump/restore rehearsal
+    runs-on: ubuntu-latest
+
+    services:
+      pg16:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: testing
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      pg19:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_DB: testing
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: secret
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: pdo, pdo_pgsql, redis, zip, bcmath
+          coverage: none
+
+      - name: Install dependencies
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Copy env file and generate key
+        working-directory: backend
+        run: |
+          cp .env.example .env || cp .env .env
+          php artisan key:generate
+
+      - name: Migrate and seed probe data on PG16
+        working-directory: backend
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: testing
+          DB_USERNAME: postgres
+          DB_PASSWORD: secret
+          REDIS_HOST: 127.0.0.1
+          CACHE_DRIVER: array
+        run: |
+          php artisan migrate --force
+          php artisan tinker --execute="\Database\Factories\ProductModelFactory::new()->count(3)->create(); echo 'probe rows created';"
+
+      - name: Dump PG16 and restore into PG19
+        run: |
+          docker run --rm --network host -e PGPASSWORD=secret -v /tmp:/tmp postgres:16-alpine \
+            pg_dump -h 127.0.0.1 -p 5432 -U postgres -d testing -Fc -f /tmp/pg16.dump
+          docker run --rm --network host -e PGPASSWORD=secret -v /tmp:/tmp postgres:19-alpine \
+            pg_restore -h 127.0.0.1 -p 5433 -U postgres -d testing --clean --if-exists /tmp/pg16.dump
+
+      - name: Migrate on PG19 and compare row counts
+        working-directory: backend
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5433
+          DB_DATABASE: testing
+          DB_USERNAME: postgres
+          DB_PASSWORD: secret
+          REDIS_HOST: 127.0.0.1
+          CACHE_DRIVER: array
+        run: |
+          php artisan migrate --force
+          c16=$(docker run --rm --network host -e PGPASSWORD=secret postgres:19-alpine \
+            psql -h 127.0.0.1 -p 5432 -U postgres -d testing -tAc "SELECT count(*) FROM products")
+          c19=$(docker run --rm --network host -e PGPASSWORD=secret postgres:19-alpine \
+            psql -h 127.0.0.1 -p 5433 -U postgres -d testing -tAc "SELECT count(*) FROM products")
+          echo "products pg16=$c16 pg19=$c19"
+          test "$c16" = "$c19"
+
+      - name: Run Unit tests against PG19
+        working-directory: backend
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5433
+          DB_DATABASE: testing
+          DB_USERNAME: postgres
+          DB_PASSWORD: secret
+          REDIS_HOST: 127.0.0.1
+          CACHE_DRIVER: array
+        run: php artisan test --testsuite=Unit
