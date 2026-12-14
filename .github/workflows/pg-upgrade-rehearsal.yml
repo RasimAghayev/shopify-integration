@@ -118,6 +118,26 @@ jobs:
           echo "products pg16=$c16 pg19=$c19"
           test "$c16" = "$c19"
 
+      # The compare step above is the dump/restore evidence. For the test
+      # run, mirror CI exactly: fresh schema on PG19 + migrate, and remove
+      # probe rows from PG16 (tests may connect there via .env defaults).
+      - name: Reset databases for a clean test run
+        working-directory: backend
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5433
+          DB_DATABASE: testing
+          DB_USERNAME: postgres
+          DB_PASSWORD: secret
+          REDIS_HOST: 127.0.0.1
+          CACHE_DRIVER: array
+        run: |
+          docker run --rm --network host -e PGPASSWORD=secret postgres:19-alpine \
+            psql -h 127.0.0.1 -p 5433 -U postgres -d testing -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+          php artisan migrate --force
+          DB_PORT=5432 php artisan tinker --execute="\Illuminate\Support\Facades\DB::table('products')->delete(); echo 'pg16 probe rows cleaned';"
+
       - name: Run Unit tests against PG19
         working-directory: backend
         env:
