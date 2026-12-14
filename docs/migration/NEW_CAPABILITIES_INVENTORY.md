@@ -21,7 +21,7 @@ C=security/reliability-required, D=recommended modernization, E=optional enhance
 | GHCR digest pinning + `workflow_call` reuse of CI in deploy | C/D | ✅ | `build-deploy.yml` `verify` job `uses: ./.github/workflows/ci.yml` |
 | Docker layer caching (deps-before-source; composer-free prod FS) | D | ✅ | Backend vendor stage; `npm ci` frontend |
 | nginx rate-limit zone, security headers, body-size cap, dotfile deny | C | ✅ | `nginx.conf` |
-| Backup integrity (gzip -t, sha256, atomic tmp+rename, pre-restore backup, single-transaction restore) | C | ✅ | `scripts/*.sh` |
+| Backup integrity (gzip -t, sha256, atomic tmp+rename, pre-restore backup, single-transaction restore) | C | ✅ | `infrastructure/scripts/*.sh` |
 | Shopify webhooks ingestion | E | ⏸ Deferred | Endpoint + HMAC verification design needed; no business case today |
 | Real user auth (Sanctum/roles) replacing shared secret | E | ⏸ Deferred | Interim token documented; needs product decision |
 | Direct TLS termination in nginx (443) | E | ⏸ Deferred | Template provided; edge termination is current ops choice |

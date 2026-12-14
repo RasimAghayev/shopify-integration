@@ -9,17 +9,17 @@
 | Prod up/down/logs | `make prod-up` / `make prod-down` / `make prod-logs` |
 | Prod deploy (manual host) | `make prod-deploy` (config check → pull → up → migrate → caches) |
 | Clear prod caches | `make prod-cache-clear` |
-| Backup DB | `make prod-backup` → `scripts/backup-database.sh` |
+| Backup DB | `make prod-backup` → `infrastructure/scripts/backup-database.sh` |
 | Git hooks (gitleaks) | `make setup-hooks` |
 
 ## Backups
 
-`scripts/backup-database.sh` (env: `BACKUP_DIR`, `COMPOSE_FILE`, `DB_USERNAME`,
+`infrastructure/scripts/backup-database.sh` (env: `BACKUP_DIR`, `COMPOSE_FILE`, `DB_USERNAME`,
 `DB_DATABASE`, `RETENTION_DAYS=7`): `pg_dump` → gzip to temp → atomic rename → `gzip -t` →
 `.sha256` checksum written → older backups pruned. Files are `db_YYYYMMDD_HHMMSS.sql.gz`,
 `umask 077`. Schedule nightly via host cron; copy off-host (not implemented in-repo).
 
-Restore: `scripts/restore-database.sh <file.sql.gz>` — verifies gzip+checksum, creates a
+Restore: `infrastructure/scripts/restore-database.sh <file.sql.gz>` — verifies gzip+checksum, creates a
 **pre-restore backup first**, requires typing `yes` (or `CONFIRM_RESTORE=yes`), drops with
 `WITH (FORCE)`, recreates, restores with `ON_ERROR_STOP=1 --single-transaction`.
 
@@ -42,7 +42,7 @@ Restore: `scripts/restore-database.sh <file.sql.gz>` — verifies gzip+checksum,
 ## Credential rotation
 
 - `API_ADMIN_TOKEN`: generate new value, update host `.env` (backend+queue+frontend use the
-  same var in prod compose), `docker compose -f docker-compose.prod.yml up -d` to roll;
+  same var in prod compose), `docker compose -f infrastructure/docker-compose.prod.yml up -d` to roll;
   old token invalid immediately. Rotate on staff departure / suspected leak.
 - Shopify token/secret: rotate in Shopify admin, update host env, roll containers.
 - `DB_PASSWORD`/`REDIS_PASSWORD`: changing DB password requires Postgres role update +

@@ -1,4 +1,6 @@
 # Development compose. All host ports bind to 127.0.0.1 only.
+# Lives in infrastructure/: host paths below are relative to this folder
+# (../ = repo root).
 # Dev-only defaults below (token/password) must never be reused in production.
 x-logging: &default-logging
   driver: json-file
@@ -9,12 +11,12 @@ x-logging: &default-logging
 services:
   backend:
     build:
-      context: ./backend
+      context: ../backend
       dockerfile: docker/Dockerfile
       target: development
     container_name: si-backend
     volumes:
-      - ./backend:/var/www/html
+      - ../backend:/var/www/html
     environment:
       - APP_ENV=local
       - APP_DEBUG=true
@@ -39,13 +41,13 @@ services:
 
   queue-worker:
     build:
-      context: ./backend
+      context: ../backend
       dockerfile: docker/Dockerfile
       target: development
     container_name: si-queue
     command: php artisan queue:work --tries=3 --timeout=90
     volumes:
-      - ./backend:/var/www/html
+      - ../backend:/var/www/html
     environment:
       - APP_ENV=local
       - API_ADMIN_TOKEN=${API_ADMIN_TOKEN:-dev-token}
@@ -71,12 +73,12 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: ../frontend
       dockerfile: docker/Dockerfile
       target: development
     container_name: si-frontend
     volumes:
-      - ./frontend:/app
+      - ../frontend:/app
       - frontend-node-modules:/app/node_modules
     environment:
       - NUXT_PUBLIC_API_BASE=http://localhost/api
@@ -91,14 +93,15 @@ services:
 
   nginx:
     build:
-      # Context is the repo root: the image needs both nginx.conf and
-      # backend/public (see infrastructure/docker/nginx/Dockerfile).
-      context: .
+      # Context is the repo root (parent of this compose file's folder):
+      # the image needs both nginx.conf and backend/public
+      # (see docker/nginx/Dockerfile relative to the context root).
+      context: ..
       dockerfile: infrastructure/docker/nginx/Dockerfile
     container_name: si-nginx
     volumes:
-      - ./infrastructure/docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./backend/public:/var/www/html/public:ro
+      - ../infrastructure/docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ../backend/public:/var/www/html/public:ro
     ports:
       - "127.0.0.1:80:80"
     depends_on:

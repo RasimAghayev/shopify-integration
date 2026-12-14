@@ -156,8 +156,8 @@ jobs:
           script: |
             cd /opt/shopify-integration
             echo ${{ secrets.GITHUB_TOKEN }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            docker compose pull
-            docker compose up -d --remove-orphans
+            docker compose -f infrastructure/docker-compose.yml pull
+            docker compose -f infrastructure/docker-compose.yml up -d --remove-orphans
             docker system prune -f
 
   deploy-production:
@@ -179,8 +179,8 @@ jobs:
           script: |
             cd /opt/shopify-integration
             echo ${{ secrets.GITHUB_TOKEN }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            docker compose -f docker-compose.prod.yml pull
-            docker compose -f docker-compose.prod.yml up -d --remove-orphans
+            docker compose -f infrastructure/docker-compose.prod.yml pull
+            docker compose -f infrastructure/docker-compose.prod.yml up -d --remove-orphans
             docker exec shopify-backend php artisan migrate --force
             docker exec shopify-backend php artisan config:cache
             docker exec shopify-backend php artisan route:cache
