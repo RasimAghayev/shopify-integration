@@ -132,7 +132,7 @@ services:
     logging: *default-logging
 
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     container_name: si-redis
     volumes:
       - redis-data:/data
