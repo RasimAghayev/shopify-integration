@@ -311,27 +311,27 @@ systemctl reload nginx
 
 ```bash
 cd /var/www/shopify-integration
-docker-compose -f docker-compose.prod.yml up -d --build
+docker-compose -f infrastructure/docker-compose.prod.yml up -d --build
 ```
 
 ### 9.2 Run Migrations
 
 ```bash
-docker-compose -f docker-compose.prod.yml exec backend php artisan migrate --force
+docker-compose -f infrastructure/docker-compose.prod.yml exec backend php artisan migrate --force
 ```
 
 ### 9.3 Generate App Key
 
 ```bash
-docker-compose -f docker-compose.prod.yml exec backend php artisan key:generate
+docker-compose -f infrastructure/docker-compose.prod.yml exec backend php artisan key:generate
 ```
 
 ### 9.4 Cache Configuration
 
 ```bash
-docker-compose -f docker-compose.prod.yml exec backend php artisan config:cache
-docker-compose -f docker-compose.prod.yml exec backend php artisan route:cache
-docker-compose -f docker-compose.prod.yml exec backend php artisan view:cache
+docker-compose -f infrastructure/docker-compose.prod.yml exec backend php artisan config:cache
+docker-compose -f infrastructure/docker-compose.prod.yml exec backend php artisan route:cache
+docker-compose -f infrastructure/docker-compose.prod.yml exec backend php artisan view:cache
 ```
 
 ## Step 10: Setup GitHub Actions Secrets
@@ -352,7 +352,7 @@ In your GitHub repository, add these secrets:
 ### 11.1 Check Container Status
 
 ```bash
-docker-compose -f docker-compose.prod.yml ps
+docker-compose -f infrastructure/docker-compose.prod.yml ps
 ```
 
 All containers should show "Up" status.
@@ -367,8 +367,8 @@ curl https://yourdomain.com
 ### 11.3 Check Logs
 
 ```bash
-docker-compose -f docker-compose.prod.yml logs -f backend
-docker-compose -f docker-compose.prod.yml logs -f frontend
+docker-compose -f infrastructure/docker-compose.prod.yml logs -f backend
+docker-compose -f infrastructure/docker-compose.prod.yml logs -f frontend
 ```
 
 ## Step 12: Setup Monitoring
@@ -398,7 +398,7 @@ Create `/etc/logrotate.d/docker-containers`:
 
 ### 13.1 Database Backup Script
 
-Create `/var/www/shopify-integration/scripts/backup-database.sh`:
+Create `/var/www/shopify-integration/infrastructure/scripts/backup-database.sh`:
 
 ```bash
 #!/bin/bash
@@ -408,7 +408,7 @@ DATE=$(date +%Y%m%d_%H%M%S)
 
 mkdir -p $BACKUP_DIR
 
-docker-compose -f /var/www/shopify-integration/docker-compose.prod.yml exec -T postgres \
+docker-compose -f /var/www/shopify-integration/infrastructure/docker-compose.prod.yml exec -T postgres \
     pg_dump -U shopify shopify_integration > $BACKUP_DIR/db_$DATE.sql
 
 gzip $BACKUP_DIR/db_$DATE.sql
@@ -421,13 +421,13 @@ echo "Backup completed: db_$DATE.sql.gz"
 ### 13.2 Schedule Backups
 
 ```bash
-chmod +x /var/www/shopify-integration/scripts/backup-database.sh
+chmod +x /var/www/shopify-integration/infrastructure/scripts/backup-database.sh
 crontab -e
 ```
 
 Add:
 ```
-0 2 * * * /var/www/shopify-integration/scripts/backup-database.sh
+0 2 * * * /var/www/shopify-integration/infrastructure/scripts/backup-database.sh
 ```
 
 ## Troubleshooting
@@ -435,29 +435,29 @@ Add:
 ### Container Not Starting
 
 ```bash
-docker-compose -f docker-compose.prod.yml logs backend
+docker-compose -f infrastructure/docker-compose.prod.yml logs backend
 ```
 
 ### Database Connection Issues
 
 ```bash
-docker-compose -f docker-compose.prod.yml exec backend php artisan tinker
+docker-compose -f infrastructure/docker-compose.prod.yml exec backend php artisan tinker
 >>> DB::connection()->getPdo();
 ```
 
 ### Permission Issues
 
 ```bash
-docker-compose -f docker-compose.prod.yml exec backend chown -R www-data:www-data storage
-docker-compose -f docker-compose.prod.yml exec backend chmod -R 775 storage
+docker-compose -f infrastructure/docker-compose.prod.yml exec backend chown -R www-data:www-data storage
+docker-compose -f infrastructure/docker-compose.prod.yml exec backend chmod -R 775 storage
 ```
 
 ### Clear All Caches
 
 ```bash
-docker-compose -f docker-compose.prod.yml exec backend php artisan cache:clear
-docker-compose -f docker-compose.prod.yml exec backend php artisan config:clear
-docker-compose -f docker-compose.prod.yml exec backend php artisan route:clear
+docker-compose -f infrastructure/docker-compose.prod.yml exec backend php artisan cache:clear
+docker-compose -f infrastructure/docker-compose.prod.yml exec backend php artisan config:clear
+docker-compose -f infrastructure/docker-compose.prod.yml exec backend php artisan route:clear
 ```
 
 ## Security Checklist
@@ -479,5 +479,5 @@ If deployment fails:
 cd /var/www/shopify-integration
 git log --oneline -5  # Find previous commit
 git checkout <previous-commit-hash>
-docker-compose -f docker-compose.prod.yml up -d --build
+docker-compose -f infrastructure/docker-compose.prod.yml up -d --build
 ```

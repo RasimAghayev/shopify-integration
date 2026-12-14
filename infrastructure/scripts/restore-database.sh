@@ -6,16 +6,16 @@
 # restores in a single transaction with ON_ERROR_STOP.
 #
 # Env overrides:
-#   COMPOSE_FILE   (default: docker-compose.prod.yml at repo root)
+#   COMPOSE_FILE   (default: infrastructure/docker-compose.prod.yml)
 #   DB_USERNAME    (default: shopify)
 #   DB_DATABASE    (default: shopify_integration)
 #   BACKUP_DIR     (default: ./backups relative to repo root)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-COMPOSE_FILE="${COMPOSE_FILE:-$REPO_ROOT/docker-compose.prod.yml}"
+COMPOSE_FILE="${COMPOSE_FILE:-$REPO_ROOT/infrastructure/docker-compose.prod.yml}"
 DB_USERNAME="${DB_USERNAME:-shopify}"
 DB_DATABASE="${DB_DATABASE:-shopify_integration}"
 BACKUP_DIR="${BACKUP_DIR:-$REPO_ROOT/backups}"

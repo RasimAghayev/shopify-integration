@@ -164,26 +164,38 @@ shopify-integration/
 │   │   ├── layouts/                # Page layouts
 │   │   ├── types/                  # TypeScript type definitions
 │   │   └── utils/                  # Utility functions
-│   ├── tests/                      # Vitest tests
 │   ├── package.json                # Node dependencies
 │   ├── nuxt.config.ts              # Nuxt configuration
 │   └── tsconfig.json               # TypeScript configuration
 │
 ├── infrastructure/                 # Infrastructure as Code
-│   └── docker/
-│       └── nginx/                  # Nginx configuration
+│   ├── docker-compose.yml          # Development services (Compose)
+│   ├── docker-compose.prod.yml     # Production services (digest-pinned images)
+│   ├── docker/
+│   │   └── nginx/                  # Nginx Dockerfile + config
+│   └── scripts/                    # Ops scripts (DB backup/restore)
 │
 ├── .github/
 │   └── workflows/                  # CI/CD pipelines
 │       ├── ci.yml                  # Continuous Integration
-│       └── build-deploy.yml        # Build & Deploy
+│       ├── build-deploy.yml        # Build & Deploy
+│       ├── codeql.yml              # CodeQL security scanning
+│       ├── branch-governance.yml   # Only preview may target main
+│       └── sync-to-gitlab.yml      # Manual GitHub -> GitLab sync
 │
 ├── docs/                           # Documentation
-│   ├── prompt/                     # Implementation guides
+│   ├── ARCHITECTURE.md             # System architecture
+│   ├── DEPLOYMENT.md               # Deployment guide
+│   ├── OPERATIONS.md               # Day-2 operations
+│   ├── MIGRATION_GUIDE.md          # Migration guide
+│   ├── SECURITY.md                 # Security policy
+│   ├── TESTING.md                  # Testing guide
+│   ├── API_DOCUMENTATION.md        # API reference
+│   ├── deployment/                 # VPS setup guides
 │   ├── best-practices/             # Coding standards
-│   └── MASTER_IMPLEMENTATION_PROMPT.md
+│   ├── fe-design/                  # Frontend design docs
+│   └── migration/                  # Migration program docs/reports
 │
-├── docker-compose.yml              # Docker services
 ├── Makefile                        # Common commands
 └── README.md                       # This file
 ```
@@ -197,20 +209,20 @@ shopify-integration/
 | Technology | Version | Purpose |
 |------------|---------|---------|
 | **PHP** | 8.4+    | Programming language |
-| **Laravel** | 12      | Web framework |
+| **Laravel** | 13      | Web framework |
 | **PostgreSQL** | 16      | Primary database |
 | **Redis** | 7       | Cache & queue |
-| **Guzzle** | 7       | HTTP client |
-| **PHPUnit** | 11      | Testing framework |
+| **Guzzle** | 8       | HTTP client |
+| **PHPUnit** | 13      | Testing framework |
 | **Laravel Pint** | Latest  | Code style |
-| **PHPStan** | Level 8 | Static analysis |
+| **PHPStan** | Level 6 | Static analysis |
 
 ### Frontend
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
 | **Vue.js** | 3 | UI framework |
-| **Nuxt** | 3 | Meta-framework |
+| **Nuxt** | 4 | Meta-framework |
 | **TypeScript** | 5 | Type safety |
 | **Pinia** | Latest | State management |
 | **Tailwind CSS** | 3 | Styling |
@@ -1163,7 +1175,7 @@ sudo lsof -i :80
 # Kill process
 sudo kill -9 <PID>
 
-# Or change port in docker-compose.yml
+# Or change port in infrastructure/docker-compose.yml
 ```
 
 #### Composer Dependencies Not Found
@@ -1306,28 +1318,28 @@ sudo certbot renew --dry-run
 
 ```bash
 # Build production images
-docker compose -f docker-compose.prod.yml build
+docker compose -f infrastructure/docker-compose.prod.yml build
 
 # Start services
-docker compose -f docker-compose.prod.yml up -d
+docker compose -f infrastructure/docker-compose.prod.yml up -d
 
 # Run migrations
-docker compose -f docker-compose.prod.yml exec backend php artisan migrate --force
+docker compose -f infrastructure/docker-compose.prod.yml exec backend php artisan migrate --force
 
 # Optimize Laravel
-docker compose -f docker-compose.prod.yml exec backend php artisan config:cache
-docker compose -f docker-compose.prod.yml exec backend php artisan route:cache
-docker compose -f docker-compose.prod.yml exec backend php artisan view:cache
+docker compose -f infrastructure/docker-compose.prod.yml exec backend php artisan config:cache
+docker compose -f infrastructure/docker-compose.prod.yml exec backend php artisan route:cache
+docker compose -f infrastructure/docker-compose.prod.yml exec backend php artisan view:cache
 ```
 
 #### 5. Monitoring
 
 ```bash
 # Check services
-docker compose -f docker-compose.prod.yml ps
+docker compose -f infrastructure/docker-compose.prod.yml ps
 
 # View logs
-docker compose -f docker-compose.prod.yml logs -f
+docker compose -f infrastructure/docker-compose.prod.yml logs -f
 ```
 
 ### Zero-Downtime Deployment
@@ -1337,11 +1349,11 @@ docker compose -f docker-compose.prod.yml logs -f
 git pull origin main
 
 # Build new images
-docker compose -f docker-compose.prod.yml build
+docker compose -f infrastructure/docker-compose.prod.yml build
 
 # Rolling update
-docker compose -f docker-compose.prod.yml up -d --no-deps --build backend
-docker compose -f docker-compose.prod.yml up -d --no-deps --build frontend
+docker compose -f infrastructure/docker-compose.prod.yml up -d --no-deps --build backend
+docker compose -f infrastructure/docker-compose.prod.yml up -d --no-deps --build frontend
 ```
 
 ---

@@ -46,7 +46,7 @@
 
 | Env | Compose | Auth token | Debug | Notes |
 |---|---|---|---|---|
-| dev | `docker-compose.yml` | `dev-token` default (overridable) | on | bind-mounted source, ports localhost-only |
-| prod | `docker-compose.prod.yml` | required via host env | off | digest images, Redis password, log caps, `no-new-privileges` |
+| dev | `infrastructure/docker-compose.yml` | `dev-token` default (overridable) | on | bind-mounted source, ports localhost-only |
+| prod | `infrastructure/docker-compose.prod.yml` | required via host env | off | digest images, Redis password, log caps, `no-new-privileges` |
 | test | phpunit sqlite `:memory:` | `test-api-token` (TestCase) | off | no services required |
 | CI | GH/GitLab workflows | `.env.example` copy + key:generate (TestCase overrides token) | off | PG16/Redis services for parity; tests run sqlite |
