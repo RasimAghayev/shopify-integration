@@ -95,9 +95,9 @@ frontend:test:
 
 docker:backend:
   stage: build
-  image: docker:27-cli
+  image: docker:29-cli
   services:
-    - docker:27-dind
+    - docker:29-dind
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
   script:
@@ -108,9 +108,9 @@ docker:backend:
 
 docker:frontend:
   stage: build
-  image: docker:27-cli
+  image: docker:29-cli
   services:
-    - docker:27-dind
+    - docker:29-dind
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
   script:
@@ -121,9 +121,9 @@ docker:frontend:
 
 docker:nginx:
   stage: build
-  image: docker:27-cli
+  image: docker:29-cli
   services:
-    - docker:27-dind
+    - docker:29-dind
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
   script:
