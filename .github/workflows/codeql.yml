@@ -1,0 +1,78 @@
+name: CodeQL
+
+# Advanced CodeQL setup (code scanning) for this repository's languages:
+# - php: Laravel 12 backend (manual build: dependencies must be installed
+#   before extraction so autoloading/framework models resolve correctly)
+# - javascript-typescript: Nuxt 4 / Vue 3 frontend (build-mode: none —
+#   CodeQL extracts TypeScript sources directly, no build required)
+# - actions: GitHub Actions workflow analysis
+# Results appear under Security -> Code scanning. Default setup is not
+# enabled on this repo, so this advanced workflow is the sole scanner.
+
+on:
+  push:
+    branches: [main, preview, test]
+  pull_request:
+    branches: [main, preview, test]
+  schedule:
+    - cron: "30 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: codeql-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: php
+            build-mode: manual
+          - language: javascript-typescript
+            build-mode: none
+          - language: actions
+            build-mode: none
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # PHP (Laravel) manual build: CodeQL needs Composer dependencies
+      # installed to resolve classes. Mirror the Backend Tests setup
+      # (PHP 8.4 + extensions, .env from example) without running tests.
+      - name: Setup PHP (php only)
+        if: matrix.language == 'php'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo, pdo_pgsql, redis, zip, bcmath, gd, exif, pcntl, opcache, intl
+          coverage: none
+
+      - name: Install PHP dependencies (php only)
+        if: matrix.language == 'php'
+        working-directory: backend
+        run: |
+          cp -n .env.example .env || true
+          composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"
