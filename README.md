@@ -258,7 +258,7 @@ Before you begin, ensure you have the following installed:
 - **Composer** 2.7+
 - **Node.js** 20+ & **npm** 10+
 - **PostgreSQL** 16+
-- **Redis** 7+
+- **Redis** 8+
 
 ---
 
