@@ -81,6 +81,84 @@ jobs:
           CACHE_DRIVER: array
         run: php artisan test --testsuite=Unit
 
+  # Additional PHP version coverage (#230): the required `Backend Tests`
+  # job above stays on the 8.4 floor; these legs verify the newer lines
+  # that production actually runs (backend Dockerfile: php:8.6-fpm-alpine).
+  test-backend-php:
+    name: Backend Tests PHP ${{ matrix.php-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.5', '8.6']
+
+    services:
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_DB: testing
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: pdo, pdo_pgsql, redis, zip, bcmath
+          coverage: pcov
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: backend/vendor
+          key: composer-php${{ matrix.php-version }}-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-php${{ matrix.php-version }}-
+
+      - name: Install dependencies
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Copy env file
+        working-directory: backend
+        run: cp .env.example .env || cp .env .env
+
+      - name: Generate key
+        working-directory: backend
+        run: php artisan key:generate
+
+      - name: Run tests
+        working-directory: backend
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: testing
+          DB_USERNAME: postgres
+          DB_PASSWORD: secret
+          REDIS_HOST: 127.0.0.1
+          CACHE_DRIVER: array
+        run: php artisan test --testsuite=Unit
+
   test-frontend:
     name: Frontend Tests
     runs-on: ubuntu-latest

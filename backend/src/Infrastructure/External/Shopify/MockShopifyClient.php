@@ -139,13 +139,23 @@ final class MockShopifyClient implements ShopifyClientInterface
             $this->inventory[$id]['updated_at'] = now()->toIso8601String();
         }
 
-        // Also update the variant in products
-        foreach ($this->products as &$product) {
-            foreach ($product['variants'] as &$variant) {
-                if ($variant['inventory_item_id'] === $id) {
-                    $variant['inventory_quantity'] = $quantity;
-                    break 2;
-                }
+        // Also update the variant in products (PHP 8.4 array_any/array_find_key).
+        $productKey = array_find_key(
+            $this->products,
+            fn (array $product): bool => array_any(
+                $product['variants'],
+                fn (array $variant): bool => $variant['inventory_item_id'] === $id,
+            ),
+        );
+
+        if ($productKey !== null) {
+            $variantKey = array_find_key(
+                $this->products[$productKey]['variants'],
+                fn (array $variant): bool => $variant['inventory_item_id'] === $id,
+            );
+
+            if ($variantKey !== null) {
+                $this->products[$productKey]['variants'][$variantKey]['inventory_quantity'] = $quantity;
             }
         }
 

@@ -43,7 +43,7 @@ This project is a comprehensive **Shopify Integration System** designed to demon
 - ✅ **Clean Architecture** - Domain-driven design with clear layer separation
 - ✅ **SOLID Principles** - Maintainable, testable, and extensible code
 - ✅ **TDD Approach** - Test-first development methodology
-- ✅ **Modern PHP 8.4** - Typed properties, readonly classes, enums
+- ✅ **Modern PHP 8.4–8.6** - Typed properties, readonly classes, enums, `array_any`/`array_find_key` (CI-verified on 8.4/8.5/8.6; production Docker image is php:8.6)
 - ✅ **Vue 3 + TypeScript** - Type-safe reactive frontend
 - ✅ **RESTful API** - Well-designed HTTP interface
 - ✅ **Production-Ready** - Docker, CI/CD, monitoring
@@ -108,7 +108,7 @@ Presentation → Application → Domain ←←←←←← Infrastructure
 
 ```
 shopify-integration/
-├── backend/                        # Laravel 13 API (PHP 8.4+/8.5 Docker)
+├── backend/                        # Laravel 13 API (PHP 8.4+; Docker php:8.6)
 │   ├── src/
 │   │   ├── Domain/                 # Business Logic Core
 │   │   │   └── Product/
