@@ -47,3 +47,37 @@ Restore: `infrastructure/scripts/restore-database.sh <file.sql.gz>` — verifies
 - Shopify token/secret: rotate in Shopify admin, update host env, roll containers.
 - `DB_PASSWORD`/`REDIS_PASSWORD`: changing DB password requires Postgres role update +
   volume consideration — do not rotate blindly; see runbook owner.
+
+## PostgreSQL major upgrade (16 → 19)
+
+Prod compose stays on `postgres:16-alpine` until this runbook has been rehearsed
+end-to-end (CI rehearsal workflow `.github/workflows/pg-upgrade-rehearsal.yml`,
+manual dispatch). CI services already run `postgres:19-alpine`, so migrations and
+the test suite are continuously proven on 19 — what remains is the **data path**.
+
+Chosen path: **dump/restore** (`pg_dump -Fc` → `pg_restore`), not `pg_upgrade`
+(no in-place binary upgrade with Docker volumes; dump/restore is slower but
+simple, verifiable, and rollback-friendly).
+
+1. **Backup first**: `infrastructure/scripts/backup-database.sh` (verified gzip +
+   checksum). Confirm the artifact exists and `scripts/restore-database.sh` can
+   read it. This backup is the rollback point.
+2. **Maintenance window**: stop writers (queue worker + backend traffic). Redis
+   queue survives; in-flight jobs re-run after the window or land in `failed_jobs`.
+3. **Dump**: `pg_dump` (PG16 client or container) in custom format (`-Fc`) from
+   the 16 volume.
+4. **Swap image**: `postgres:16-alpine` → `postgres:19-alpine` in
+   `infrastructure/docker-compose.yml` and `docker-compose.prod.yml`; fresh data
+   directory (never point PG19 at a PG16 data dir).
+5. **Restore**: `pg_restore` into PG19; run `php artisan migrate --force`
+   (expect no pending migrations, or only additive ones from the target release).
+6. **Verify**: row counts on key tables (products etc.) match pre-dump counts;
+   run the backend suite against PG19; smoke-test API read/write paths.
+7. **Rollback** (if verification fails): restore the step-1 backup into a fresh
+   PG16 volume, flip the image tag back, restart. Keep the PG16 volume untouched
+   until step 6 passes.
+
+Rehearsal evidence: the dispatch-only `pg-upgrade-rehearsal.yml` workflow runs
+steps 3–6 against throwaway PG16/PG19 services (migrate + probe data on 16 →
+dump/restore to 19 → migrate + row-count compare + Unit tests on 19). Run it
+from the branch/PR that bumps the image, and attach the green run to the PR.
