@@ -64,7 +64,7 @@ jobs:
         with:
           php-version: '8.4'
           extensions: pdo, pdo_pgsql, redis, zip, bcmath
-          coverage: none
+          coverage: pcov
 
       - name: Install dependencies
         working-directory: backend
@@ -149,4 +149,9 @@ jobs:
           DB_PASSWORD: secret
           REDIS_HOST: 127.0.0.1
           CACHE_DRIVER: array
-        run: php artisan test --testsuite=Unit
+        run: |
+          set +e
+          php artisan test --testsuite=Unit > /tmp/test-output.txt 2>&1
+          code=$?
+          tail -100 /tmp/test-output.txt >> "$GITHUB_STEP_SUMMARY"
+          exit $code
