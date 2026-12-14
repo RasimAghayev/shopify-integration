@@ -1,5 +1,5 @@
-COMPOSE := docker compose
-COMPOSE_PROD := docker compose -f docker-compose.prod.yml
+COMPOSE := docker compose -f infrastructure/docker-compose.yml
+COMPOSE_PROD := docker compose -f infrastructure/docker-compose.prod.yml
 
 .PHONY: help up down build rebuild restart install migrate seed fresh logs shell tinker \
         test test-unit test-coverage lint lint-fix analyse quality setup setup-hooks \
@@ -127,7 +127,7 @@ prod-deploy:
 	$(COMPOSE_PROD) restart queue-worker
 
 prod-backup:
-	./scripts/backup-database.sh
+	./infrastructure/scripts/backup-database.sh
 
 prod-cache-clear:
 	$(COMPOSE_PROD) exec backend php artisan cache:clear

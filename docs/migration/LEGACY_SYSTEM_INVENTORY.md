@@ -8,11 +8,11 @@ Baseline: `c840f45`. Method: full source inspection + executed baseline tests
 | Item | Baseline fact |
 |---|---|
 | Purpose | Internal admin integration syncing Shopify products into a local catalogue (PostgreSQL), with a Nuxt admin UI for browsing, syncing, inventory updates and deletion |
-| Repository | Monorepo: `backend/` (Laravel API), `frontend/` (Nuxt SPA/SSR), `infrastructure/docker/nginx/`, `scripts/`, GitHub + GitLab CI |
+| Repository | Monorepo: `backend/` (Laravel API), `frontend/` (Nuxt SPA/SSR), `infrastructure/docker/nginx/`, `infrastructure/scripts/`, GitHub + GitLab CI |
 | Backend size | 51 PHP files under `backend/src` + `backend/app` |
 | Frontend size | 26 `.vue`/`.ts` files under `frontend/src` |
 | Tests | 13 backend test files; 4 frontend test files (68 tests) |
-| Runtime (Docker) | PHP 8.5-FPM Alpine, Node 26 Alpine, PostgreSQL 16 Alpine, Redis 7 Alpine, nginx Alpine — via `docker-compose.yml` (dev) / `docker-compose.prod.yml` (prod) |
+| Runtime (Docker) | PHP 8.5-FPM Alpine, Node 26 Alpine, PostgreSQL 16 Alpine, Redis 7 Alpine, nginx Alpine — via `infrastructure/docker-compose.yml` (dev) / `infrastructure/docker-compose.prod.yml` (prod) |
 | Branch model (actual) | `main` is origin HEAD; no `master`/`develop` branches existed, despite CI/docs referencing them |
 
 ## Backend structure (baseline)

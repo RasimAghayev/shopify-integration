@@ -13,7 +13,7 @@ Docker Hub / `:latest` path anymore.
 
 ## Production compose (host requirements)
 
-Host runs Docker Compose v2 with a `.env` beside `docker-compose.prod.yml` containing **all**:
+Host runs Docker Compose v2 with a `.env` beside `infrastructure/docker-compose.prod.yml` containing **all**:
 
 ```
 BACKEND_IMAGE=ghcr.io/<owner>/shopify-backend@sha256:<digest>
@@ -33,10 +33,10 @@ HTTP_PORT=8000         # host port for nginx :80 (TLS terminated upstream)
 Start/verify:
 
 ```bash
-docker compose -f docker-compose.prod.yml config -q   # fails fast if any required var missing
-docker compose -f docker-compose.prod.yml pull
-docker compose -f docker-compose.prod.yml up -d
-docker compose -f docker-compose.prod.yml exec -T backend php artisan migrate --force
+docker compose -f infrastructure/docker-compose.prod.yml config -q   # fails fast if any required var missing
+docker compose -f infrastructure/docker-compose.prod.yml pull
+docker compose -f infrastructure/docker-compose.prod.yml up -d
+docker compose -f infrastructure/docker-compose.prod.yml exec -T backend php artisan migrate --force
 ```
 
 GHCR pull credentials: images may be private — the **host** must be logged in to ghcr.io with a

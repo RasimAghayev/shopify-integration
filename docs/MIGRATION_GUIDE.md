@@ -27,8 +27,8 @@ Full evidence trail: `docs/migration/` (start at its `README.md`).
 2. Prepare host `.env` with **all** required vars (see `docs/DEPLOYMENT.md`) — generation:
    `openssl rand -hex 32` for `API_ADMIN_TOKEN`/`REDIS_PASSWORD`; `php artisan key:generate`
    for `APP_KEY` (once, then keep stable).
-3. `docker compose -f docker-compose.prod.yml config -q` (must pass silently).
-4. Take a backup: `./scripts/backup-database.sh`.
+3. `docker compose -f infrastructure/docker-compose.prod.yml config -q` (must pass silently).
+4. Take a backup: `./infrastructure/scripts/backup-database.sh`.
 5. Pull digest-pinned images, `up -d`, `php artisan migrate --force` (additive only).
 6. Smoke: `curl localhost:8000/health` (nginx), `curl -H "Authorization: Bearer …" /api/v1/health`,
    load UI, run one sync.
