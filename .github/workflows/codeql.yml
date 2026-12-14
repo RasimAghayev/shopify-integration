@@ -1,0 +1,62 @@
+name: CodeQL
+
+# Advanced CodeQL setup (code scanning) for this repository's languages:
+# - javascript-typescript: Nuxt 4 / Vue 3 frontend (build-mode: none —
+#   CodeQL extracts TypeScript sources directly, no build required)
+# - actions: GitHub Actions workflow analysis
+# NOTE: php is intentionally NOT included — the current CodeQL CLI does
+# not recognize php as a built-in language ("Did not recognize the
+# following languages: php", run 49391567919); PHP is absent from the
+# supported-languages list. Re-add a php matrix entry if/when CodeQL
+# ships PHP support again. Backend quality gates remain PHPUnit/Pint/
+# PHPStan in ci.yml.
+# Results appear under Security -> Code scanning. Default setup is not
+# enabled on this repo, so this advanced workflow is the sole scanner.
+
+on:
+  push:
+    branches: [main, preview, test]
+  pull_request:
+    branches: [main, preview, test]
+  schedule:
+    - cron: "30 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: codeql-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: javascript-typescript
+            build-mode: none
+          - language: actions
+            build-mode: none
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"
