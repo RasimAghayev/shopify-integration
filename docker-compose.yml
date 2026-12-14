@@ -109,7 +109,7 @@ services:
     logging: *default-logging
 
   postgres:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     container_name: si-postgres
     environment:
       POSTGRES_DB: shopify_integration
