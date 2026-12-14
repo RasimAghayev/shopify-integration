@@ -27,5 +27,5 @@ MASTER PROMPT flow is recorded here explicitly.
 - **Code baseline: PASSES** all executable gates.
 - **Runtime baseline: BLOCKED** on Docker availability — first actions on a Docker host:
   `docker compose build && docker compose up -d && make test` (dev), then prod
-  `docker compose -f docker-compose.prod.yml config -q` with a full host `.env`.
+  `docker compose -f infrastructure/docker-compose.prod.yml config -q` with a full host `.env`.
   Status for M-10/M-11/M-16/M-17 runtime aspects: IMPLEMENTED, verification NOT STARTED.

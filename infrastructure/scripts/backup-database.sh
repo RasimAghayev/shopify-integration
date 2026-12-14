@@ -3,7 +3,7 @@
 #
 # Env overrides:
 #   BACKUP_DIR     (default: ./backups relative to repo root)
-#   COMPOSE_FILE   (default: docker-compose.prod.yml at repo root)
+#   COMPOSE_FILE   (default: infrastructure/docker-compose.prod.yml)
 #   DB_USERNAME    (default: shopify)
 #   DB_DATABASE    (default: shopify_integration)
 #   RETENTION_DAYS (default: 7)
@@ -11,10 +11,10 @@ set -euo pipefail
 umask 077
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 BACKUP_DIR="${BACKUP_DIR:-$REPO_ROOT/backups}"
-COMPOSE_FILE="${COMPOSE_FILE:-$REPO_ROOT/docker-compose.prod.yml}"
+COMPOSE_FILE="${COMPOSE_FILE:-$REPO_ROOT/infrastructure/docker-compose.prod.yml}"
 DB_USERNAME="${DB_USERNAME:-shopify}"
 DB_DATABASE="${DB_DATABASE:-shopify_integration}"
 RETENTION_DAYS="${RETENTION_DAYS:-7}"

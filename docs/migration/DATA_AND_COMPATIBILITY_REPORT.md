@@ -41,5 +41,5 @@ consumers in-repo (Nuxt frontend) were migrated in the same change set; external
 2. **DB:** migrations are additive (`failed_jobs`, CHECKs). Leaving them in place after a code
    rollback is safe. CHECK constraints could reject writes the old code allowed (negative
    values) — old code's domain guards already rejected those, so no new data-loss window.
-3. **Data loss event:** `scripts/backup-database.sh` (nightly recommended) → restore via
-   `scripts/restore-database.sh` (guarded; creates pre-restore backup first).
+3. **Data loss event:** `infrastructure/scripts/backup-database.sh` (nightly recommended) → restore via
+   `infrastructure/scripts/restore-database.sh` (guarded; creates pre-restore backup first).
