@@ -8,54 +8,18 @@ interface Props {
 const props = defineProps<Props>()
 
 const statusConfig = {
-  active: { class: 'badge-success', label: 'Active' },
-  draft: { class: 'badge-warning', label: 'Draft' },
-  archived: { class: 'badge-gray', label: 'Archived' },
-  syncing: { class: 'badge-info', label: 'Syncing' },
-  error: { class: 'badge-error', label: 'Error' }
+  active: { class: 'bg-emerald-100 text-emerald-800', label: 'Active' },
+  draft: { class: 'bg-amber-100 text-amber-800', label: 'Draft' },
+  archived: { class: 'bg-gray-200 text-gray-700', label: 'Archived' },
+  syncing: { class: 'bg-blue-100 text-blue-800', label: 'Syncing' },
+  error: { class: 'bg-red-100 text-red-800', label: 'Error' }
 }
 
 const config = computed(() => statusConfig[props.status])
 </script>
 
 <template>
-  <span :class="['badge', config.class]">
+  <span :class="['inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-full', config.class]">
     {{ config.label }}
   </span>
 </template>
-
-<style scoped>
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.125rem 0.625rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  border-radius: 9999px;
-}
-
-.badge-success {
-  background-color: #d1fae5;
-  color: #065f46;
-}
-
-.badge-warning {
-  background-color: #fef3c7;
-  color: #92400e;
-}
-
-.badge-gray {
-  background-color: #e5e7eb;
-  color: #374151;
-}
-
-.badge-info {
-  background-color: #dbeafe;
-  color: #1e40af;
-}
-
-.badge-error {
-  background-color: #fee2e2;
-  color: #991b1b;
-}
-</style>
