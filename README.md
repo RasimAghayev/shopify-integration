@@ -211,7 +211,7 @@ shopify-integration/
 | **PHP** | 8.4+    | Programming language |
 | **Laravel** | 13      | Web framework |
 | **PostgreSQL** | 16      | Primary database |
-| **Redis** | 7       | Cache & queue |
+| **Redis** | 8       | Cache & queue |
 | **Guzzle** | 8       | HTTP client |
 | **PHPUnit** | 13      | Testing framework |
 | **Laravel Pint** | Latest  | Code style |
