@@ -157,7 +157,7 @@ services:
       retries: 5
 
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     container_name: si-redis
     # $$REDIS_PASSWORD: expanded inside the container shell, not by Compose
     # on the host (avoids an empty --requirepass when the var is unset).
