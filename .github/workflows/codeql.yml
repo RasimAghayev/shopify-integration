@@ -1,11 +1,15 @@
 name: CodeQL
 
 # Advanced CodeQL setup (code scanning) for this repository's languages:
-# - php: Laravel 12 backend (manual build: dependencies must be installed
-#   before extraction so autoloading/framework models resolve correctly)
 # - javascript-typescript: Nuxt 4 / Vue 3 frontend (build-mode: none —
 #   CodeQL extracts TypeScript sources directly, no build required)
 # - actions: GitHub Actions workflow analysis
+# NOTE: php is intentionally NOT included — the current CodeQL CLI does
+# not recognize php as a built-in language ("Did not recognize the
+# following languages: php", run 49391567919); PHP is absent from the
+# supported-languages list. Re-add a php matrix entry if/when CodeQL
+# ships PHP support again. Backend quality gates remain PHPUnit/Pint/
+# PHPStan in ci.yml.
 # Results appear under Security -> Code scanning. Default setup is not
 # enabled on this repo, so this advanced workflow is the sole scanner.
 
@@ -36,8 +40,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - language: php
-            build-mode: manual
           - language: javascript-typescript
             build-mode: none
           - language: actions
@@ -46,24 +48,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-
-      # PHP (Laravel) manual build: CodeQL needs Composer dependencies
-      # installed to resolve classes. Mirror the Backend Tests setup
-      # (PHP 8.4 + extensions, .env from example) without running tests.
-      - name: Setup PHP (php only)
-        if: matrix.language == 'php'
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: "8.4"
-          extensions: pdo, pdo_pgsql, redis, zip, bcmath, gd, exif, pcntl, opcache, intl
-          coverage: none
-
-      - name: Install PHP dependencies (php only)
-        if: matrix.language == 'php'
-        working-directory: backend
-        run: |
-          cp -n .env.example .env || true
-          composer install --no-interaction --prefer-dist --no-progress
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
