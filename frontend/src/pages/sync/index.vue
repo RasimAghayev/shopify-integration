@@ -60,17 +60,17 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="sync-page">
-    <h1 class="page-title">Product Sync</h1>
+  <div class="max-w-2xl">
+    <h1 class="text-3xl font-bold text-gray-900 mt-0 mb-8">Product Sync</h1>
 
     <SyncStatus />
 
-    <section class="sync-section">
-      <h2>Single Product Sync</h2>
-      <p class="section-description">
+    <section class="bg-white border border-gray-200 rounded-lg p-6 mt-6">
+      <h2 class="text-lg font-semibold text-gray-900 mt-0 mb-2">Single Product Sync</h2>
+      <p class="text-gray-500 text-sm mt-0 mb-4">
         Enter a Shopify product ID to sync a single product.
       </p>
-      <div class="sync-form">
+      <div class="flex gap-3">
         <Input
           v-model="shopifyId"
           type="text"
@@ -89,9 +89,9 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <section class="sync-section">
-      <h2>Bulk Sync</h2>
-      <p class="section-description">
+    <section class="bg-white border border-gray-200 rounded-lg p-6 mt-6">
+      <h2 class="text-lg font-semibold text-gray-900 mt-0 mb-2">Bulk Sync</h2>
+      <p class="text-gray-500 text-sm mt-0 mb-4">
         Sync multiple products from your Shopify store at once.
       </p>
       <Button
@@ -113,7 +113,7 @@ onUnmounted(() => {
       <p>Enter Shopify product IDs (one per line):</p>
       <textarea
         v-model="bulkIds"
-        class="bulk-textarea"
+        class="w-full p-3 border border-gray-300 rounded-md font-mono text-sm resize-y mt-4 focus:outline-none focus:border-blue-600 focus:ring-[3px] focus:ring-blue-600/10"
         placeholder="123456789&#10;987654321&#10;..."
         rows="6"
       />
@@ -130,58 +130,3 @@ onUnmounted(() => {
   </div>
 </template>
 
-<style scoped>
-.sync-page {
-  max-width: 640px;
-}
-
-.page-title {
-  font-size: 1.875rem;
-  font-weight: 700;
-  color: #111827;
-  margin: 0 0 2rem;
-}
-
-.sync-section {
-  background-color: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 1.5rem;
-  margin-top: 1.5rem;
-}
-
-.sync-section h2 {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: #111827;
-  margin: 0 0 0.5rem;
-}
-
-.section-description {
-  color: #6b7280;
-  font-size: 0.875rem;
-  margin: 0 0 1rem;
-}
-
-.sync-form {
-  display: flex;
-  gap: 0.75rem;
-}
-
-.bulk-textarea {
-  width: 100%;
-  padding: 0.75rem;
-  border: 1px solid #d1d5db;
-  border-radius: 0.375rem;
-  font-family: monospace;
-  font-size: 0.875rem;
-  resize: vertical;
-  margin-top: 1rem;
-}
-
-.bulk-textarea:focus {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-}
-</style>

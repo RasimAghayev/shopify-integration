@@ -48,9 +48,12 @@ watch(sku, (newSku) => {
 </script>
 
 <template>
-  <div class="product-detail">
-    <div class="back-nav">
-      <button class="back-button" @click="goBack">
+  <div class="max-w-[1200px]">
+    <div class="mb-6">
+      <button
+        class="inline-flex items-center gap-2 px-4 py-2 bg-transparent border-none text-gray-500 text-sm cursor-pointer rounded-md transition-all duration-200 hover:bg-gray-100 hover:text-gray-900"
+        @click="goBack"
+      >
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M19 12H5M12 19l-7-7 7-7"/>
         </svg>
@@ -58,30 +61,30 @@ watch(sku, (newSku) => {
       </button>
     </div>
 
-    <div v-if="loading" class="loading">
-      <div class="spinner" />
+    <div v-if="loading" class="flex flex-col items-center justify-center p-16 text-gray-500 gap-4">
+      <div class="w-8 h-8 rounded-full border-[3px] border-gray-200 border-t-blue-500 animate-spin" />
       Loading product...
     </div>
 
-    <div v-else-if="error" class="error-state">
+    <div v-else-if="error" class="flex flex-col items-center justify-center p-16 text-gray-500 gap-4 text-center">
       <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="12" cy="12" r="10"/>
         <line x1="12" y1="8" x2="12" y2="12"/>
         <line x1="12" y1="16" x2="12.01" y2="16"/>
       </svg>
-      <h2>Product Not Found</h2>
-      <p>{{ error }}</p>
+      <h2 class="mt-0 mb-0 text-gray-900">Product Not Found</h2>
+      <p class="m-0">{{ error }}</p>
       <Button @click="goBack">Go Back</Button>
     </div>
 
     <template v-else-if="currentProduct">
-      <div class="product-header">
-        <div class="product-info">
-          <span class="product-sku">{{ currentProduct.sku }}</span>
-          <h1 class="product-title">{{ currentProduct.title }}</h1>
+      <div class="flex flex-wrap justify-between items-start mb-8 gap-4">
+        <div class="flex flex-col gap-2">
+          <span class="font-mono text-sm text-gray-500">{{ currentProduct.sku }}</span>
+          <h1 class="text-3xl font-bold text-gray-900 m-0">{{ currentProduct.title }}</h1>
           <StatusBadge :status="currentProduct.status" />
         </div>
-        <div class="product-actions">
+        <div class="flex gap-3">
           <Button
             v-if="currentProduct.shopifyId"
             variant="secondary"
@@ -98,81 +101,81 @@ watch(sku, (newSku) => {
         </div>
       </div>
 
-      <div class="product-content">
-        <div class="product-main">
-          <section class="section">
-            <h2>Description</h2>
+      <div class="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8">
+        <div class="flex flex-col gap-6">
+          <section class="bg-white border border-gray-200 rounded-lg p-6">
+            <h2 class="text-base font-semibold text-gray-900 mt-0 mb-4">Description</h2>
             <div
               v-if="currentProduct.description"
-              class="description"
+              class="text-gray-600 leading-relaxed [&_p]:mb-4 [&_p:last-child]:mb-0"
               v-html="sanitizedDescription"
             />
-            <p v-else class="no-description">No description available</p>
+            <p v-else class="text-gray-400 italic">No description available</p>
           </section>
 
-          <section class="section">
-            <h2>Variants</h2>
-            <div v-if="currentProduct.variants?.length > 0" class="variants-list">
+          <section class="bg-white border border-gray-200 rounded-lg p-6">
+            <h2 class="text-base font-semibold text-gray-900 mt-0 mb-4">Variants</h2>
+            <div v-if="currentProduct.variants?.length > 0" class="flex flex-col gap-3">
               <div
                 v-for="variant in currentProduct.variants"
                 :key="variant.id"
-                class="variant-item"
+                class="flex justify-between items-center p-3 bg-gray-50 rounded-md"
               >
-                <span class="variant-sku">{{ variant.sku }}</span>
-                <span class="variant-price">{{ formatPrice(variant.price) }}</span>
-                <span class="variant-stock">Stock: {{ variant.inventory }}</span>
+                <span class="font-mono text-sm">{{ variant.sku }}</span>
+                <span class="font-semibold">{{ formatPrice(variant.price) }}</span>
+                <span class="text-gray-500 text-sm">Stock: {{ variant.inventory }}</span>
               </div>
             </div>
-            <p v-else class="no-variants">No variants</p>
+            <p v-else class="text-gray-400 italic">No variants</p>
           </section>
         </div>
 
-        <aside class="product-sidebar">
-          <div class="info-card">
-            <h3>Pricing</h3>
-            <div class="price-display">
-              <span class="current-price">{{ formatPrice(currentProduct.price) }}</span>
+        <aside class="flex flex-col gap-4">
+          <div class="bg-white border border-gray-200 rounded-lg p-5">
+            <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mt-0 mb-3">Pricing</h3>
+            <div class="flex flex-col">
+              <span class="text-2xl font-bold text-gray-900">{{ formatPrice(currentProduct.price) }}</span>
             </div>
           </div>
 
-          <div class="info-card">
-            <h3>Inventory</h3>
-            <div class="inventory-display">
+          <div class="bg-white border border-gray-200 rounded-lg p-5">
+            <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mt-0 mb-3">Inventory</h3>
+            <div class="flex flex-col gap-1">
               <span
-                class="stock-count"
-                :class="{ 'out-of-stock': !currentProduct.inStock }"
+                class="text-xl font-semibold"
+                :class="currentProduct.inStock ? 'text-gray-900' : 'text-red-500'"
               >
                 {{ currentProduct.inventory }} units
               </span>
               <span
-                class="stock-status"
-                :class="currentProduct.inStock ? 'in-stock' : 'out-of-stock'"
+                class="text-sm font-medium"
+                :class="currentProduct.inStock ? 'text-emerald-500' : 'text-red-500'"
               >
                 {{ currentProduct.inStock ? 'In Stock' : 'Out of Stock' }}
               </span>
             </div>
           </div>
 
-          <div class="info-card">
-            <h3>Shopify</h3>
-            <div class="shopify-info">
-              <span v-if="currentProduct.shopifyId" class="shopify-id">
+          <div class="bg-white border border-gray-200 rounded-lg p-5">
+            <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mt-0 mb-3">Shopify</h3>
+            <div class="flex flex-col">
+              <span v-if="currentProduct.shopifyId" class="font-mono text-sm text-gray-600">
                 ID: {{ currentProduct.shopifyId }}
               </span>
-              <span v-else class="no-shopify">Not linked to Shopify</span>
+              <span v-else class="text-gray-400 italic">Not linked to Shopify</span>
             </div>
           </div>
 
-          <div class="info-card">
-            <h3>Timestamps</h3>
-            <div class="timestamps">
-              <div class="timestamp-item">
-                <span class="label">Created:</span>
-                <span class="value">{{ formatDate(currentProduct.createdAt) }}</span>
+          <div class="bg-white border border-gray-200 rounded-lg p-5">
+            <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mt-0 mb-3">Timestamps</h3>
+            <div class="flex flex-col gap-2">
+              <div class="flex justify-between text-sm">
+                <span class="text-gray-500">Created:</span>
+                <span class="text-gray-900">{{ formatDate(currentProduct.createdAt) }}</span>
               </div>
-              <div class="timestamp-item">
-                <span class="label">Updated:</span>
-                <span class="value">{{ formatDate(currentProduct.updatedAt) }}</span>
+              <div class="flex justify-between text-sm">
+                <span class="text-gray-500">Updated:</span>
+                <span class="text-gray-900">{{ formatDate(currentProduct.updatedAt) }}</span>
               </div>
             </div>
           </div>
@@ -181,292 +184,3 @@ watch(sku, (newSku) => {
     </template>
   </div>
 </template>
-
-<style scoped>
-.product-detail {
-  max-width: 1200px;
-}
-
-.back-nav {
-  margin-bottom: 1.5rem;
-}
-
-.back-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: none;
-  border: none;
-  color: #6b7280;
-  font-size: 0.875rem;
-  cursor: pointer;
-  border-radius: 0.375rem;
-  transition: all 0.2s;
-}
-
-.back-button:hover {
-  background-color: #f3f4f6;
-  color: #111827;
-}
-
-.loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 4rem;
-  color: #6b7280;
-  gap: 1rem;
-}
-
-.spinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid #e5e7eb;
-  border-top-color: #3b82f6;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.error-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 4rem;
-  color: #6b7280;
-  gap: 1rem;
-  text-align: center;
-}
-
-.error-state h2 {
-  margin: 0;
-  color: #111827;
-}
-
-.error-state p {
-  margin: 0;
-}
-
-.product-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 2rem;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.product-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.product-sku {
-  font-family: monospace;
-  font-size: 0.875rem;
-  color: #6b7280;
-}
-
-.product-title {
-  font-size: 1.875rem;
-  font-weight: 700;
-  color: #111827;
-  margin: 0;
-}
-
-.product-actions {
-  display: flex;
-  gap: 0.75rem;
-}
-
-.product-actions :deep(button) {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.product-content {
-  display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: 2rem;
-}
-
-@media (max-width: 768px) {
-  .product-content {
-    grid-template-columns: 1fr;
-  }
-}
-
-.product-main {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.section {
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 1.5rem;
-}
-
-.section h2 {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #111827;
-  margin: 0 0 1rem;
-}
-
-.description {
-  color: #4b5563;
-  line-height: 1.6;
-}
-
-.description :deep(p) {
-  margin: 0 0 1rem;
-}
-
-.description :deep(p:last-child) {
-  margin-bottom: 0;
-}
-
-.no-description,
-.no-variants {
-  color: #9ca3af;
-  font-style: italic;
-}
-
-.variants-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.variant-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.75rem;
-  background: #f9fafb;
-  border-radius: 0.375rem;
-}
-
-.variant-sku {
-  font-family: monospace;
-  font-size: 0.875rem;
-}
-
-.variant-price {
-  font-weight: 600;
-}
-
-.variant-stock {
-  color: #6b7280;
-  font-size: 0.875rem;
-}
-
-.product-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.info-card {
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 1.25rem;
-}
-
-.info-card h3 {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #6b7280;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin: 0 0 0.75rem;
-}
-
-.price-display {
-  display: flex;
-  flex-direction: column;
-}
-
-.current-price {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #111827;
-}
-
-.inventory-display {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.stock-count {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: #111827;
-}
-
-.stock-count.out-of-stock {
-  color: #ef4444;
-}
-
-.stock-status {
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
-.stock-status.in-stock {
-  color: #10b981;
-}
-
-.stock-status.out-of-stock {
-  color: #ef4444;
-}
-
-.shopify-info {
-  display: flex;
-  flex-direction: column;
-}
-
-.shopify-id {
-  font-family: monospace;
-  font-size: 0.875rem;
-  color: #4b5563;
-}
-
-.no-shopify {
-  color: #9ca3af;
-  font-style: italic;
-}
-
-.timestamps {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.timestamp-item {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.875rem;
-}
-
-.timestamp-item .label {
-  color: #6b7280;
-}
-
-.timestamp-item .value {
-  color: #111827;
-}
-</style>
