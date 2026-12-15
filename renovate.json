@@ -11,22 +11,26 @@
   "packageRules": [
     {
       "matchDepTypes": ["require-dev", "devDependencies"],
-      "commitMessagePrefix": "build(deps-dev):"
+      "commitMessagePrefix": "build(deps-dev):",
+      "minimumReleaseAge": "7 days"
     },
     {
       "matchManagers": ["github-actions"],
       "commitMessagePrefix": "ci(deps):",
-      "prConcurrentLimit": 5
+      "prConcurrentLimit": 5,
+      "minimumReleaseAge": "7 days"
     },
     {
       "matchManagers": ["dockerfile", "docker-compose"],
-      "prConcurrentLimit": 5
+      "prConcurrentLimit": 5,
+      "minimumReleaseAge": "7 days"
     },
     {
       "description": "postgres images in pg-upgrade-rehearsal.yml are a deliberate pair (16-alpine migration source -> 19-alpine target) and are bumped manually together; an automated bump of either side breaks the rehearsal semantics. Refs #238.",
       "matchFiles": [".github/workflows/pg-upgrade-rehearsal.yml"],
       "matchPackageNames": ["postgres"],
-      "enabled": false
+      "enabled": false,
+      "minimumReleaseAge": "7 days"
     }
   ]
 }
