@@ -2,8 +2,25 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "baseBranches": ["preview"],
+  "schedule": ["after 6am on monday", "before 7am on monday"],
+  "timezone": "Etc/UTC",
+  "prConcurrentLimit": 10,
+  "commitMessagePrefix": "build(deps):",
   "pinDigests": true,
   "packageRules": [
+    {
+      "matchDepTypes": ["require-dev", "devDependencies"],
+      "commitMessagePrefix": "build(deps-dev):"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "commitMessagePrefix": "ci(deps):",
+      "prConcurrentLimit": 5
+    },
+    {
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "prConcurrentLimit": 5
+    },
     {
       "description": "postgres images in pg-upgrade-rehearsal.yml are a deliberate pair (16-alpine migration source -> 19-alpine target) and are bumped manually together; an automated bump of either side breaks the rehearsal semantics. Refs #238.",
       "matchFiles": [".github/workflows/pg-upgrade-rehearsal.yml"],
