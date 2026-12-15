@@ -8,6 +8,8 @@ updates:
       day: "monday"
       time: "06:00"
       timezone: "Etc/UTC"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 10
     commit-message:
       prefix: "build(deps)"
@@ -21,6 +23,8 @@ updates:
       day: "monday"
       time: "06:00"
       timezone: "Etc/UTC"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 10
     commit-message:
       prefix: "build(deps)"
@@ -34,6 +38,8 @@ updates:
       day: "monday"
       time: "06:00"
       timezone: "Etc/UTC"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     commit-message:
       prefix: "build(deps)"
@@ -46,6 +52,8 @@ updates:
       day: "monday"
       time: "06:00"
       timezone: "Etc/UTC"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     commit-message:
       prefix: "build(deps)"
@@ -58,6 +66,8 @@ updates:
       day: "monday"
       time: "06:00"
       timezone: "Etc/UTC"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     commit-message:
       prefix: "build(deps)"
@@ -70,6 +80,8 @@ updates:
       day: "monday"
       time: "06:00"
       timezone: "Etc/UTC"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     commit-message:
       prefix: "ci(deps)"

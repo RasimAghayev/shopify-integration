@@ -93,4 +93,7 @@ USER www-data
 
 EXPOSE 9000
 
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+    CMD php -r "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"
+
 CMD ["php-fpm"]
