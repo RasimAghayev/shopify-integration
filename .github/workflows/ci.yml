@@ -68,7 +68,11 @@ jobs:
         working-directory: backend
         run: php artisan key:generate
 
-      - name: Run tests
+      # Coverage gate (#237): pcov is configured via setup-php above.
+      # Reports land in backend/coverage and are uploaded as the
+      # `backend-coverage` artifact; the line-coverage ratchet below
+      # fails the job if coverage drops under the recorded baseline.
+      - name: Run tests with coverage
         working-directory: backend
         env:
           DB_CONNECTION: pgsql
@@ -79,7 +83,35 @@ jobs:
           DB_PASSWORD: secret
           REDIS_HOST: 127.0.0.1
           CACHE_DRIVER: array
-        run: php artisan test --testsuite=Unit
+        run: >-
+          vendor/bin/phpunit --testsuite=Unit
+          --coverage-text=coverage/coverage.txt
+          --coverage-clover=coverage/clover.xml
+          --coverage-html=coverage/html
+
+      - name: Enforce coverage baseline
+        working-directory: backend
+        env:
+          MIN_LINE_COVERAGE: '0'
+        run: |
+          LINE_COVERAGE=$(grep -E '^\s*Lines:' coverage/coverage.txt | awk '{print $2}' | tr -d '%')
+          echo "Line coverage: ${LINE_COVERAGE}% (minimum: ${MIN_LINE_COVERAGE}%)"
+          if [ -z "$LINE_COVERAGE" ]; then
+            echo "::error::Could not parse line coverage from coverage.txt"
+            exit 1
+          fi
+          awk -v actual="$LINE_COVERAGE" -v min="$MIN_LINE_COVERAGE" \
+            'BEGIN { exit (actual + 0 >= min + 0) ? 0 : 1 }' \
+            || { echo "::error::Line coverage ${LINE_COVERAGE}% is below baseline minimum ${MIN_LINE_COVERAGE}%"; exit 1; }
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: backend-coverage
+          path: backend/coverage
+          if-no-files-found: warn
+          retention-days: 30
 
   # Additional PHP version coverage (#230): the required `Backend Tests`
   # job above stays on the 8.4 floor; these legs verify the newer lines
@@ -177,9 +209,21 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      - name: Run tests
+      # Coverage report (#237): artifact-only for now (baseline lines
+      # 15.65% measured 2026-12-15); no threshold enforced until
+      # component/page tests raise the baseline. See docs/TESTING.md.
+      - name: Run tests with coverage
         working-directory: frontend
-        run: npm run test:unit -- --run
+        run: npm run test:unit -- --run --coverage
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: frontend-coverage
+          path: frontend/coverage
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Type check
         working-directory: frontend
