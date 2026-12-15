@@ -42,17 +42,39 @@ watch(() => props.open, (isOpen) => {
 
 <template>
   <Teleport to="body">
-    <Transition name="modal">
-      <div v-if="open" class="modal-overlay" @click.self="handleOverlayClick">
-        <div :class="['modal', `modal-${size}`]">
-          <header class="modal-header">
-            <h2 class="modal-title">{{ title }}</h2>
-            <button class="modal-close" @click="emit('close')">&times;</button>
+    <Transition
+      enter-active-class="transition-opacity duration-200"
+      enter-from-class="opacity-0"
+      leave-active-class="transition-opacity duration-200"
+      leave-to-class="opacity-0"
+    >
+      <div
+        v-if="open"
+        class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+        @click.self="handleOverlayClick"
+      >
+        <div
+          :class="[
+            'bg-white rounded-lg shadow-2xl max-h-[90vh] flex flex-col',
+            size === 'sm' ? 'w-96' : size === 'lg' ? 'w-[48rem]' : 'w-[32rem]',
+          ]"
+        >
+          <header class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900 m-0">{{ title }}</h2>
+            <button
+              class="bg-transparent border-none text-2xl text-gray-500 cursor-pointer p-0 leading-none hover:text-gray-700"
+              @click="emit('close')"
+            >
+              &times;
+            </button>
           </header>
-          <div class="modal-body">
+          <div class="p-6 overflow-y-auto">
             <slot />
           </div>
-          <footer v-if="$slots.footer" class="modal-footer">
+          <footer
+            v-if="$slots.footer"
+            class="flex justify-end gap-3 px-6 py-4 border-t border-gray-200"
+          >
             <slot name="footer" />
           </footer>
         </div>
@@ -60,80 +82,3 @@ watch(() => props.open, (isOpen) => {
     </Transition>
   </Teleport>
 </template>
-
-<style scoped>
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 50;
-}
-
-.modal {
-  background-color: white;
-  border-radius: 0.5rem;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-}
-
-.modal-sm { width: 24rem; }
-.modal-md { width: 32rem; }
-.modal-lg { width: 48rem; }
-
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 1.5rem;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.modal-title {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: #111827;
-  margin: 0;
-}
-
-.modal-close {
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  color: #6b7280;
-  cursor: pointer;
-  padding: 0;
-  line-height: 1;
-}
-
-.modal-close:hover {
-  color: #374151;
-}
-
-.modal-body {
-  padding: 1.5rem;
-  overflow-y: auto;
-}
-
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  padding: 1rem 1.5rem;
-  border-top: 1px solid #e5e7eb;
-}
-
-.modal-enter-active,
-.modal-leave-active {
-  transition: opacity 0.2s ease;
-}
-
-.modal-enter-from,
-.modal-leave-to {
-  opacity: 0;
-}
-</style>
