@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "shopify-integration"
+abstract: "Shopify product sync (Clean Architecture, TDD): Laravel 12/PHP 8.4 backend (Domain/Application/Infra, Eloquent, Shopify client, Redis cache/queue, PHPUnit/Pint/PHPStan) + Nuxt 3/Vue 3/TS frontend (Pinia, Tailwind, Vitest, Playwright); PostgreSQL 16, Redis 7, Docker Compose + Makefile, GitHub Actions CI/CD, MIT License"
+type: software
+authors:
+  - family-names: "Aghayev"
+    given-names: "Rasim"
+repository-code: "https://github.com/RasimAghayev/shopify-integration"
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-15"
+keywords: []
