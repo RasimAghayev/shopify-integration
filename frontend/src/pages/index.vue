@@ -21,29 +21,29 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="home-page">
-    <h1 class="page-title">Dashboard</h1>
+  <div class="max-w-5xl">
+    <h1 class="text-3xl font-bold text-gray-900 mt-0 mb-8">Dashboard</h1>
 
-    <div class="stats-grid">
-      <div class="stat-card">
-        <h3>Total Products</h3>
-        <p class="stat-value">{{ stats.totalProducts }}</p>
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-6 mb-12">
+      <div class="bg-white border border-gray-200 rounded-lg p-6">
+        <h3 class="text-sm font-medium text-gray-500 mt-0 mb-2">Total Products</h3>
+        <p class="text-4xl font-bold text-gray-900 m-0">{{ stats.totalProducts }}</p>
       </div>
 
-      <div class="stat-card">
-        <h3>Synced Today</h3>
-        <p class="stat-value">{{ stats.syncedToday }}</p>
+      <div class="bg-white border border-gray-200 rounded-lg p-6">
+        <h3 class="text-sm font-medium text-gray-500 mt-0 mb-2">Synced Today</h3>
+        <p class="text-4xl font-bold text-gray-900 m-0">{{ stats.syncedToday }}</p>
       </div>
 
-      <div class="stat-card">
-        <h3>Low Stock</h3>
-        <p class="stat-value warning">{{ stats.lowStock }}</p>
+      <div class="bg-white border border-gray-200 rounded-lg p-6">
+        <h3 class="text-sm font-medium text-gray-500 mt-0 mb-2">Low Stock</h3>
+        <p class="text-4xl font-bold text-amber-500 m-0">{{ stats.lowStock }}</p>
       </div>
     </div>
 
-    <section class="quick-actions">
-      <h2>Quick Actions</h2>
-      <div class="action-buttons">
+    <section class="bg-white border border-gray-200 rounded-lg p-6">
+      <h2 class="text-lg font-semibold text-gray-900 mt-0 mb-4">Quick Actions</h2>
+      <div class="flex gap-4">
         <NuxtLink to="/sync">
           <Button variant="primary">Sync Products</Button>
         </NuxtLink>
@@ -54,67 +54,3 @@ onMounted(async () => {
     </section>
   </div>
 </template>
-
-<style scoped>
-.home-page {
-  max-width: 1024px;
-}
-
-.page-title {
-  font-size: 1.875rem;
-  font-weight: 700;
-  color: #111827;
-  margin: 0 0 2rem;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1.5rem;
-  margin-bottom: 3rem;
-}
-
-.stat-card {
-  background-color: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 1.5rem;
-}
-
-.stat-card h3 {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #6b7280;
-  margin: 0 0 0.5rem;
-}
-
-.stat-value {
-  font-size: 2rem;
-  font-weight: 700;
-  color: #111827;
-  margin: 0;
-}
-
-.stat-value.warning {
-  color: #f59e0b;
-}
-
-.quick-actions {
-  background-color: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 1.5rem;
-}
-
-.quick-actions h2 {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: #111827;
-  margin: 0 0 1rem;
-}
-
-.action-buttons {
-  display: flex;
-  gap: 1rem;
-}
-</style>

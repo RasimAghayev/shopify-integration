@@ -102,23 +102,23 @@ describe('ProductCard', () => {
     expect(wrapper.emitted('sync')![0]).toEqual([mockProduct])
   })
 
-  it('applies out-of-stock class when not in stock', () => {
+  it('applies out-of-stock styling when not in stock', () => {
     const outOfStockProduct = { ...mockProduct, inStock: false, inventory: 0 }
     const wrapper = mount(ProductCard, {
       props: { product: outOfStockProduct },
       global: globalStubs
     })
 
-    expect(wrapper.find('.out-of-stock').exists()).toBe(true)
+    expect(wrapper.find('.text-red-500').exists()).toBe(true)
   })
 
-  it('does not apply out-of-stock class when in stock', () => {
+  it('does not apply out-of-stock styling when in stock', () => {
     const wrapper = mount(ProductCard, {
       props: { product: mockProduct },
       global: globalStubs
     })
 
-    expect(wrapper.find('.out-of-stock').exists()).toBe(false)
+    expect(wrapper.find('.text-red-500').exists()).toBe(false)
   })
 
   it('has correct test id', () => {
