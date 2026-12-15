@@ -19,14 +19,25 @@ const emit = defineEmits<{
   click: [event: MouseEvent]
 }>()
 
+const variantClasses = {
+  primary: 'bg-blue-600 text-white border-transparent enabled:hover:bg-blue-700',
+  secondary: 'bg-white text-gray-700 border-gray-300 enabled:hover:bg-gray-50',
+  danger: 'bg-red-500 text-white border-transparent enabled:hover:bg-red-600',
+  ghost: 'bg-transparent text-gray-500 border-transparent enabled:hover:bg-gray-100'
+} as const
+
+const sizeClasses = {
+  sm: 'px-3 py-2 text-sm h-8',
+  md: 'px-4 py-2.5 text-sm h-10',
+  lg: 'px-6 py-3 text-base h-12'
+} as const
+
 const classes = computed(() => [
-  'btn',
-  `btn-${props.variant}`,
-  `btn-${props.size}`,
-  {
-    'btn-loading': props.loading,
-    'btn-disabled': props.disabled
-  }
+  'inline-flex items-center justify-center gap-2 font-medium rounded-md transition-all duration-150 border',
+  props.loading ? 'cursor-wait' : props.disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+  (props.disabled || props.loading) && 'opacity-50',
+  sizeClasses[props.size],
+  variantClasses[props.variant]
 ])
 
 function handleClick(event: MouseEvent) {
@@ -43,95 +54,7 @@ function handleClick(event: MouseEvent) {
     :disabled="disabled || loading"
     @click="handleClick"
   >
-    <span v-if="loading" class="btn-spinner">...</span>
+    <span v-if="loading" class="animate-spin">...</span>
     <slot />
   </button>
 </template>
-
-<style scoped>
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  font-weight: 500;
-  border-radius: 0.375rem;
-  transition: all 0.15s ease;
-  cursor: pointer;
-  border: 1px solid transparent;
-}
-
-.btn-sm {
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  height: 2rem;
-}
-
-.btn-md {
-  padding: 0.625rem 1rem;
-  font-size: 0.875rem;
-  height: 2.5rem;
-}
-
-.btn-lg {
-  padding: 0.75rem 1.5rem;
-  font-size: 1rem;
-  height: 3rem;
-}
-
-.btn-primary {
-  background-color: #2563eb;
-  color: white;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background-color: #1d4ed8;
-}
-
-.btn-secondary {
-  background-color: white;
-  color: #374151;
-  border-color: #d1d5db;
-}
-
-.btn-secondary:hover:not(:disabled) {
-  background-color: #f9fafb;
-}
-
-.btn-danger {
-  background-color: #ef4444;
-  color: white;
-}
-
-.btn-danger:hover:not(:disabled) {
-  background-color: #dc2626;
-}
-
-.btn-ghost {
-  background-color: transparent;
-  color: #6b7280;
-}
-
-.btn-ghost:hover:not(:disabled) {
-  background-color: #f3f4f6;
-}
-
-.btn-disabled,
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-loading {
-  cursor: wait;
-}
-
-.btn-spinner {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-</style>

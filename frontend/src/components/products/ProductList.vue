@@ -12,45 +12,45 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="product-list">
-    <div v-if="error" class="error-banner">
+  <div class="w-full">
+    <div v-if="error" class="p-4 bg-red-100 text-red-800 rounded-md mb-4">
       {{ error }}
     </div>
 
-    <div v-if="loading" class="loading">
+    <div v-if="loading" class="text-center p-8 text-gray-500">
       Loading products...
     </div>
 
-    <table v-else-if="products.length > 0" class="table" data-testid="product-table">
+    <table v-else-if="products.length > 0" class="w-full border-collapse" data-testid="product-table">
       <thead>
         <tr>
-          <th>SKU</th>
-          <th>Title</th>
-          <th>Status</th>
-          <th>Price</th>
-          <th>Stock</th>
-          <th>Actions</th>
+          <th class="px-4 py-3 text-left border-b border-gray-200 font-semibold text-gray-700 bg-gray-50">SKU</th>
+          <th class="px-4 py-3 text-left border-b border-gray-200 font-semibold text-gray-700 bg-gray-50">Title</th>
+          <th class="px-4 py-3 text-left border-b border-gray-200 font-semibold text-gray-700 bg-gray-50">Status</th>
+          <th class="px-4 py-3 text-left border-b border-gray-200 font-semibold text-gray-700 bg-gray-50">Price</th>
+          <th class="px-4 py-3 text-left border-b border-gray-200 font-semibold text-gray-700 bg-gray-50">Stock</th>
+          <th class="px-4 py-3 text-left border-b border-gray-200 font-semibold text-gray-700 bg-gray-50">Actions</th>
         </tr>
       </thead>
       <tbody>
         <tr
           v-for="product in products"
           :key="product.id"
-          class="table-row"
+          class="hover:bg-gray-50"
           data-testid="product-row"
         >
-          <td class="font-mono">{{ product.sku }}</td>
-          <td>{{ product.title }}</td>
-          <td>
+          <td class="px-4 py-3 text-left border-b border-gray-200 font-mono">{{ product.sku }}</td>
+          <td class="px-4 py-3 text-left border-b border-gray-200">{{ product.title }}</td>
+          <td class="px-4 py-3 text-left border-b border-gray-200">
             <StatusBadge :status="product.status" />
           </td>
-          <td>{{ formatPrice(product.price) }}</td>
-          <td :class="{ 'text-red': !product.inStock }">
+          <td class="px-4 py-3 text-left border-b border-gray-200">{{ formatPrice(product.price) }}</td>
+          <td class="px-4 py-3 text-left border-b border-gray-200" :class="{ 'text-red-500': !product.inStock }">
             {{ product.inventory }}
           </td>
-          <td class="actions">
+          <td class="px-4 py-3 text-left border-b border-gray-200 flex gap-1">
             <button
-              class="icon-btn"
+              class="inline-flex items-center justify-center w-8 h-8 p-0 bg-transparent border-none rounded-md text-gray-500 cursor-pointer transition-all duration-200 hover:bg-gray-100 hover:text-gray-900 active:bg-gray-200"
               title="View Details"
               @click="emit('view', product)"
             >
@@ -60,7 +60,7 @@ const emit = defineEmits<{
               </svg>
             </button>
             <button
-              class="icon-btn"
+              class="inline-flex items-center justify-center w-8 h-8 p-0 bg-transparent border-none rounded-md text-gray-500 cursor-pointer transition-all duration-200 hover:bg-gray-100 hover:text-gray-900 active:bg-gray-200"
               title="Sync from Shopify"
               @click="emit('sync', product)"
             >
@@ -76,93 +76,8 @@ const emit = defineEmits<{
       </tbody>
     </table>
 
-    <div v-else class="empty-state">
+    <div v-else class="text-center p-12 text-gray-500">
       No products found. Start by syncing products from Shopify.
     </div>
   </div>
 </template>
-
-<style scoped>
-.product-list {
-  width: 100%;
-}
-
-.error-banner {
-  padding: 1rem;
-  background-color: #fee2e2;
-  color: #991b1b;
-  border-radius: 0.375rem;
-  margin-bottom: 1rem;
-}
-
-.loading {
-  text-align: center;
-  padding: 2rem;
-  color: #6b7280;
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.table th,
-.table td {
-  padding: 0.75rem 1rem;
-  text-align: left;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.table th {
-  font-weight: 600;
-  color: #374151;
-  background-color: #f9fafb;
-}
-
-.table-row:hover {
-  background-color: #f9fafb;
-}
-
-.font-mono {
-  font-family: monospace;
-}
-
-.text-red {
-  color: #ef4444;
-}
-
-.actions {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  background: none;
-  border: none;
-  border-radius: 0.375rem;
-  color: #6b7280;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.icon-btn:hover {
-  background-color: #f3f4f6;
-  color: #111827;
-}
-
-.icon-btn:active {
-  background-color: #e5e7eb;
-}
-
-.empty-state {
-  text-align: center;
-  padding: 3rem;
-  color: #6b7280;
-}
-</style>

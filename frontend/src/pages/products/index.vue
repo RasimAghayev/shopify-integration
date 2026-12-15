@@ -27,10 +27,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="products-page">
-    <header class="page-header">
-      <h1 class="page-title">Products</h1>
-      <div class="page-actions">
+  <div class="w-full">
+    <header class="flex flex-wrap items-center justify-between gap-4 mb-8">
+      <h1 class="text-3xl font-bold text-gray-900 m-0">Products</h1>
+      <div class="flex items-center gap-4">
         <Input
           v-model="searchQuery"
           type="text"
@@ -49,31 +49,3 @@ onMounted(() => {
     />
   </div>
 </template>
-
-<style scoped>
-.products-page {
-  width: 100%;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.page-title {
-  font-size: 1.875rem;
-  font-weight: 700;
-  color: #111827;
-  margin: 0;
-}
-
-.page-actions {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-}
-</style>

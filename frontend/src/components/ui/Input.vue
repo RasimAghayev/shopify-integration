@@ -35,10 +35,10 @@ function handleInput(event: Event) {
 </script>
 
 <template>
-  <div class="input-wrapper">
-    <label v-if="label" :for="inputId" class="input-label">
+  <div class="flex flex-col gap-1">
+    <label v-if="label" :for="inputId" class="text-sm font-medium text-gray-700">
       {{ label }}
-      <span v-if="required" class="required">*</span>
+      <span v-if="required" class="text-red-500">*</span>
     </label>
     <input
       :id="inputId"
@@ -47,60 +47,14 @@ function handleInput(event: Event) {
       :placeholder="placeholder"
       :disabled="disabled"
       :required="required"
-      :class="['input', { 'input-error': error }]"
+      :class="[
+        'px-3 py-2.5 border rounded-md text-sm transition-[border-color,box-shadow] duration-150 focus:outline-none disabled:bg-gray-100 disabled:cursor-not-allowed',
+        error
+          ? 'border-red-500 focus:ring-[3px] focus:ring-red-500/10'
+          : 'border-gray-300 focus:border-blue-600 focus:ring-[3px] focus:ring-blue-600/10',
+      ]"
       @input="handleInput"
     >
-    <p v-if="error" class="error-message">{{ error }}</p>
+    <p v-if="error" class="text-xs text-red-500 m-0">{{ error }}</p>
   </div>
 </template>
-
-<style scoped>
-.input-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.input-label {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #374151;
-}
-
-.required {
-  color: #ef4444;
-}
-
-.input {
-  padding: 0.625rem 0.75rem;
-  border: 1px solid #d1d5db;
-  border-radius: 0.375rem;
-  font-size: 0.875rem;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.input:focus {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-}
-
-.input:disabled {
-  background-color: #f3f4f6;
-  cursor: not-allowed;
-}
-
-.input-error {
-  border-color: #ef4444;
-}
-
-.input-error:focus {
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
-}
-
-.error-message {
-  font-size: 0.75rem;
-  color: #ef4444;
-  margin: 0;
-}
-</style>
