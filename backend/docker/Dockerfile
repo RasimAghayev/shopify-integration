@@ -1,5 +1,5 @@
 # Stage 1: Base
-FROM php:8.6-fpm-alpine AS base
+FROM php:8.6-fpm-alpine@sha256:c4b07d9447585a52c9a8436ef86b416be68c9ba69cc6cfc174ad5a274be76499 AS base
 
 RUN apk add --no-cache \
     bash \
