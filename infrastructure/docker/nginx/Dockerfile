@@ -1,7 +1,7 @@
 # Build context is the repository root (see infrastructure/docker-compose.yml /
 # .github/workflows/build-deploy.yml): this image needs both the nginx
 # config and the Laravel public/ directory.
-FROM nginx:1.31-alpine
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 
 RUN apk add --no-cache curl
 
