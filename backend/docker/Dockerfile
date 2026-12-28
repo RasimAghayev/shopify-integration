@@ -1,5 +1,5 @@
 # Stage 1: Base
-FROM php:8.6-fpm-alpine AS base
+FROM php:8.6-fpm-alpine@sha256:c4b07d9447585a52c9a8436ef86b416be68c9ba69cc6cfc174ad5a274be76499 AS base
 
 RUN apk add --no-cache \
     bash \
@@ -55,7 +55,7 @@ RUN curl -fsSL https://pecl.php.net/get/redis-6.4.0RC3.tgz -o /tmp/redis.tgz \
     && rm -f /tmp/redis.tgz \
     && apk del .build-deps
 
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
