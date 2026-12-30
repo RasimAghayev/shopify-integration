@@ -1,5 +1,5 @@
 # Stage 1: Development
-FROM node:26-alpine AS development
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS development
 
 WORKDIR /app
 
@@ -13,7 +13,7 @@ EXPOSE 3000 24678
 CMD ["npm", "run", "dev"]
 
 # Stage 2: Builder
-FROM node:26-alpine AS builder
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS builder
 
 WORKDIR /app
 
@@ -33,7 +33,7 @@ RUN npx nuxt prepare
 RUN npm run build
 
 # Stage 3: Production (runs as the unprivileged `node` user)
-FROM node:26-alpine AS production
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS production
 
 WORKDIR /app
 
